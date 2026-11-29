@@ -118,6 +118,7 @@ const sceneDefs = (Array.isArray(reel.scenes) && reel.scenes.length ? reel.scene
   labelStroke: s.labelStroke || "",
   car: Boolean(s.car),
   balls: Boolean(s.balls),
+  walk: s.kind === "street" && s.walk !== false,
   main: typeof s.main === "number" ? s.main : -1,
   sky: s.sky || ["#6ec6ff", "#d6f1ff"],
   ground: s.ground || "#4f5560",
@@ -225,11 +226,11 @@ const html = `<!DOCTYPE html>
   function avatar(o, skin) {
     var a = document.createElement("div");
     a.className = "av";
-    // legs
-    box(a, "left:55px;top:390px;width:85px;height:170px;border-radius:14px;background:" + o.pants + ";");
-    box(a, "left:160px;top:390px;width:85px;height:170px;border-radius:14px;background:" + o.pants + ";");
-    box(a, "left:55px;top:520px;width:85px;height:40px;border-radius:0 0 14px 14px;background:#f5f5f5;");
-    box(a, "left:160px;top:520px;width:85px;height:40px;border-radius:0 0 14px 14px;background:#f5f5f5;");
+    // legs (swing when walking); shoes are children so they swing too
+    var legL = box(a, "left:55px;top:390px;width:85px;height:170px;border-radius:14px;background:" + o.pants + ";transform-origin:50% 0%;");
+    var legR = box(a, "left:160px;top:390px;width:85px;height:170px;border-radius:14px;background:" + o.pants + ";transform-origin:50% 0%;");
+    box(legL, "left:0;top:130px;width:85px;height:40px;border-radius:0 0 14px 14px;background:#f5f5f5;");
+    box(legR, "left:0;top:130px;width:85px;height:40px;border-radius:0 0 14px 14px;background:#f5f5f5;");
     // arms
     var armBg = o.sleeve ? o.c1 : skin;
     var armL = box(a, "left:-5px;top:200px;width:62px;height:180px;border-radius:18px;background:" + armBg + ";transform-origin:50% 8%;");
@@ -290,7 +291,7 @@ const html = `<!DOCTYPE html>
     var browR = box(a, "left:168px;top:" + (eyeY - 22) + "px;width:36px;height:9px;border-radius:5px;background:#1b1b1b;opacity:0;transform:rotate(-18deg);");
     var mouthBox = box(a, "left:118px;top:134px;width:64px;height:30px;transform-origin:50% 0%;");
     var mouth = box(mouthBox, "left:0;top:0;width:64px;height:30px;border-radius:4px 4px 34px 34px;background:#6b1d1d;transform-origin:50% 0%;");
-    return { el: a, armL: armL, armR: armR, mouth: mouth, mouthBox: mouthBox, browL: browL, browR: browR };
+    return { el: a, armL: armL, armR: armR, legL: legL, legR: legR, mouth: mouth, mouthBox: mouthBox, browL: browL, browR: browR };
   }
 
   function place(parent, av, left, scale, bottom, phase) {
@@ -326,7 +327,9 @@ const html = `<!DOCTYPE html>
   }
 
   function road(sc) {
-    var r = box(sc, "left:0;top:1000px;width:1080px;height:920px;background:#2b2f3a;clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);");
+    var curb = box(sc, "left:0;top:1000px;width:1080px;height:920px;background:#f2f2f2;clip-path:polygon(41.5% 0,58.5% 0,92% 100%,8% 100%);");
+    curb.className = "abs";
+    var r = box(sc, "left:0;top:1000px;width:1080px;height:920px;background:#2b2f3a;clip-path:polygon(42% 0,58% 0,90% 100%,10% 100%);");
     r.className = "abs";
     for (var d = 0; d < 5; d++) {
       var w = 10 + d * 16, h = 36 + d * 30, y = 1040 + d * d * 38 + d * 30;
@@ -606,6 +609,55 @@ const html = `<!DOCTYPE html>
     var cd = ab(sc, "left:70px;top:1030px;width:940px;font-size:74px;line-height:1;letter-spacing:12px;"); cd.textContent = "🥐🍰🧁🍩🥐🍰🧁🍩";
   }
 
+
+  // ---- Walking crowd: characters stream toward the camera along both edges of the road ----
+  function addWalkers(sc, s, k) {
+    var lanes = [
+      { x0: 436, x1: 112, y1: 1860 }, { x0: 468, x1: 255, y1: 1860 },
+      { x0: 644, x1: 968, y1: 1860 }, { x0: 612, x1: 825, y1: 1860 }
+    ];
+    var period = 8000, perLane = 3, count = lanes.length * perLane;
+    var idx = 0;
+    for (var j = 0; j < perLane; j++) {
+      for (var i = 0; i < lanes.length; i++) {
+        var L = lanes[i];
+        var o = OUTFITS[(idx + k * 2) % OUTFITS.length];
+        var av = avatar(o, SKINS[(idx + k) % SKINS.length]);
+        var y0 = 1014;
+        var path = ab(sc, "left:" + (L.x0 - 150) + "px;top:" + (y0 - 560) + "px;width:300px;height:560px;transform-origin:50% 100%;");
+        var bob = ab(path, "left:0;top:0;width:300px;height:560px;");
+        var jump = ab(bob, "left:0;top:0;width:300px;height:560px;");
+        av.el.style.left = "0px"; av.el.style.top = "0px";
+        jump.appendChild(av.el);
+        // the dribbled basketball
+        var ball = ab(av.el, "left:216px;top:430px;font-size:84px;line-height:1;");
+        ball.textContent = "🏀";
+        var delay = -((idx / count) * period);
+        var dx = L.x1 - L.x0, dy = L.y1 - y0;
+        path.animate(
+          [{ transform: "translate(0px,0px) scale(0.2)", opacity: 0, offset: 0 },
+           { transform: "translate(" + (dx * 0.06) + "px," + (dy * 0.06) + "px) scale(0.24)", opacity: 1, offset: 0.06 },
+           { transform: "translate(" + (dx * 0.94) + "px," + (dy * 0.94) + "px) scale(0.78)", opacity: 1, offset: 0.94 },
+           { transform: "translate(" + dx + "px," + dy + "px) scale(0.82)", opacity: 0, offset: 1 }],
+          { duration: period, delay: delay, iterations: Math.ceil(total / period) + 2, fill: "both", easing: "linear" });
+        // walk cycle: legs and arms swing in opposite phase, body bobs, ball bounces
+        var step = 640, ph = (idx % 3) * 90;
+        loop(av.legL, [{ transform: "rotate(26deg)" }, { transform: "rotate(-26deg)" }, { transform: "rotate(26deg)" }], step, ph);
+        loop(av.legR, [{ transform: "rotate(-26deg)" }, { transform: "rotate(26deg)" }, { transform: "rotate(-26deg)" }], step, ph);
+        loop(av.armL, [{ transform: "rotate(-30deg)" }, { transform: "rotate(30deg)" }, { transform: "rotate(-30deg)" }], step, ph);
+        loop(av.armR, [{ transform: "rotate(30deg)" }, { transform: "rotate(-30deg)" }, { transform: "rotate(30deg)" }], step, ph);
+        loop(bob, [{ transform: "translateY(0px)" }, { transform: "translateY(-16px)" }, { transform: "translateY(0px)" }], step / 2, ph);
+        loop(ball, [{ transform: "translateY(0px)" }, { transform: "translateY(-95px)" }, { transform: "translateY(0px)" }], step / 2, ph);
+        loop(av.mouth, [{ transform: "scaleY(1)" }, { transform: "scaleY(0.3)" }, { transform: "scaleY(1)" }], 260, ph);
+        shout(jump, "transform", "translateY(0px) scale(1)", "translateY(-34px) scale(1.06)");
+        shout(av.mouthBox, "transform", "scale(1, 1)", "scale(1.5, 2.3)");
+        shout(av.browL, "opacity", "0", "1");
+        shout(av.browR, "opacity", "0", "1");
+        idx++;
+      }
+    }
+  }
+
   var scenesEl = document.getElementById("scenes");
   D.scenes.forEach(function (s, k) {
     var sc = box(scenesEl, "");
@@ -644,15 +696,18 @@ const html = `<!DOCTYPE html>
     }
 
     var n = OUTFITS.length;
-    // back row (crowd), sides, then the main character in front
-    place(sc, avatar(OUTFITS[(k + 5) % n], SKINS[(k + 3) % SKINS.length]), 250, 0.72, 1480, 200);
-    place(sc, avatar(OUTFITS[(k + 6) % n], SKINS[(k + 4) % SKINS.length]), 560, 0.72, 1480, 80);
-    place(sc, avatar(OUTFITS[(k + 1) % n], SKINS[(k + 1) % SKINS.length]), 10, 1.0, 1530, 120);
-    place(sc, avatar(OUTFITS[(k + 3) % n], SKINS[(k + 2) % SKINS.length]), 770, 1.0, 1530, 300);
-    place(sc, avatar(OUTFITS[s.main >= 0 ? s.main % n : k % n], SKINS[k % SKINS.length]), 390, 1.45, 1770, 0);
-
+    if (s.walk) {
+      addWalkers(sc, s, k);
+    } else {
+      // back row (crowd), sides, then the main character in front (all a bit smaller)
+      place(sc, avatar(OUTFITS[(k + 5) % n], SKINS[(k + 3) % SKINS.length]), 250, 0.62, 1480, 200);
+      place(sc, avatar(OUTFITS[(k + 6) % n], SKINS[(k + 4) % SKINS.length]), 560, 0.62, 1480, 80);
+      place(sc, avatar(OUTFITS[(k + 1) % n], SKINS[(k + 1) % SKINS.length]), 10, 0.88, 1530, 120);
+      place(sc, avatar(OUTFITS[(k + 3) % n], SKINS[(k + 2) % SKINS.length]), 782, 0.88, 1530, 300);
+      place(sc, avatar(OUTFITS[s.main >= 0 ? s.main % n : k % n], SKINS[k % SKINS.length]), 390, 1.2, 1740, 0);
+    }
     if (s.kind === "street" && s.car) addCar(sc, s);
-    if (s.balls) {
+    if (s.balls && !s.walk) {
       var bx = [130, 330, 700, 900];
       for (var q = 0; q < bx.length; q++) {
         var ball = box(sc, "position:absolute;left:" + bx[q] + "px;top:" + (q % 2 ? 1560 : 1500) + "px;font-size:84px;line-height:1;");
