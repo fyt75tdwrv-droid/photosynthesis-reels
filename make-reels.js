@@ -3,10 +3,11 @@
 //   node make-reels.js                  builds every reel
 //   node make-reels.js <reel-id>        builds just one reel
 //   VOICE=af_bella node make-reels.js   narrator voice
-//   SHOUT_VOICE=am_michael node make-reels.js   voice used for every HUSS HUSS HUSS
+//   SHOUT_PITCH=1.3 node make-reels.js  how high the HUSS shout is (default 1.2)
+//   SHOUT_VOICE=am_michael node make-reels.js   use a different voice for the HUSS shout
 //
-// Each reel: narrator voice for the story, a different and faster voice for every HUSS,
-// animated nature scenery, then renders out/<reel-id>.mp4.
+// Each reel: narrator voice for the story, a higher, faster, punchier voice for every
+// HUSS HUSS HUSS (like the reference clip), animated scenery, then renders out/<reel-id>.mp4.
 // Needs: Node 22+, ffmpeg (with ffprobe), and `pip install kokoro-onnx soundfile` once.
 // Run `npx hyperframes tts --list` to see voice names.
 
@@ -17,106 +18,48 @@ const { execFileSync } = require("node:child_process");
 // ---- The reels: edit narration, scenes, speed (story) and shoutSpeed (HUSS) here ----
 const REELS = [
   {
-    "id": "camp1-camp-pinewood",
+    "id": "day1-the-big-shot",
     "style": "cartoon",
     "title": "Part 1",
     "speed": 1.1,
-    "shoutSpeed": 1.5,
+    "shoutSpeed": 2.0,
+    "shoutPitch": 1.2,
     "scenes": [
       {
-        "label": "PINEWOOD",
-        "kind": "nature",
-        "nature": "lake",
-        "emoji": "🏕️"
+        "label": "THE COURT",
+        "kind": "court",
+        "emoji": "🏀",
+        "balls": true
       },
       {
-        "label": "FOREST TRAIL",
-        "kind": "nature",
-        "nature": "forest",
-        "emoji": "🌲"
+        "label": "BAKERY",
+        "kind": "bakery",
+        "labelColor": "#8a4b1f",
+        "main": 5
       },
       {
-        "label": "THE RULES",
-        "kind": "nature",
-        "nature": "meadow",
-        "emoji": "📜"
+        "label": "THE STREET",
+        "kind": "street",
+        "sky": [
+          "#5bbcff",
+          "#e3f4ff"
+        ],
+        "ground": "#9aa3ad",
+        "car": true,
+        "balls": true
       },
       {
-        "label": "THE BEAR",
-        "kind": "nature",
-        "nature": "forest",
-        "emoji": "🐻"
+        "label": "FINAL SHOT",
+        "kind": "court",
+        "emoji": "🏆",
+        "balls": true,
+        "sky": [
+          "#ffb26b",
+          "#ffe1b0"
+        ]
       }
     ],
-    "narration": "Welcome to Camp Pinewood, the only camp where everybody shouts HUSS! HUSS! HUSS! when they see a bear. Max arrived this morning with a giant backpack and zero clue. The counselor said, rule number one, if you see a bear, you shout. Rule number two, you shout together. Max laughed. Then the bushes shook. A huge brown bear walked out holding a marshmallow. Everybody froze. The counselor whispered, now! Max forgot the rule and said, hello, mister bear. The bear tilted his head. Then the whole camp screamed HUSS! HUSS! HUSS! The bear dropped the marshmallow and ran away. Max whispered, ohhh. Follow for part two."
-  },
-  {
-    "id": "camp2-the-hike",
-    "style": "cartoon",
-    "title": "Part 2",
-    "speed": 1.1,
-    "shoutSpeed": 1.5,
-    "scenes": [
-      {
-        "label": "THE HIKE",
-        "kind": "nature",
-        "nature": "mountain",
-        "emoji": "⛰️"
-      },
-      {
-        "label": "THE GOAT",
-        "kind": "nature",
-        "nature": "mountain",
-        "emoji": "🐐"
-      },
-      {
-        "label": "THE ECHO",
-        "kind": "nature",
-        "nature": "mist",
-        "emoji": "🌫️"
-      },
-      {
-        "label": "THE SUMMIT",
-        "kind": "nature",
-        "nature": "meadow",
-        "emoji": "🏔️"
-      }
-    ],
-    "narration": "Part two. The next morning, Max and his team hiked up the big mountain. Halfway up, a grumpy goat blocked the trail. He would not move. The counselor sighed and said, only one thing works on a goat. Everybody took a deep breath and shouted HUSS! HUSS! HUSS! The goat jumped so high he landed on a rock. The path was clear. At the top, Max shouted it again just to hear the echo. HUSS! HUSS! HUSS! The mountain shouted back, HUSS! HUSS! HUSS! But it came a second too early. Nobody had said it yet. Everybody turned around slowly. Follow for the final part."
-  },
-  {
-    "id": "camp3-the-rival-camp",
-    "style": "cartoon",
-    "title": "Part 3",
-    "speed": 1.1,
-    "shoutSpeed": 1.5,
-    "scenes": [
-      {
-        "label": "THE LAKE",
-        "kind": "nature",
-        "nature": "lake",
-        "emoji": "⛺"
-      },
-      {
-        "label": "CHALLENGE",
-        "kind": "nature",
-        "nature": "forest",
-        "emoji": "📢"
-      },
-      {
-        "label": "SHOWDOWN",
-        "kind": "nature",
-        "nature": "lake",
-        "emoji": "😤"
-      },
-      {
-        "label": "CAMPFIRE",
-        "kind": "nature",
-        "nature": "night",
-        "emoji": "🔥"
-      }
-    ],
-    "narration": "Final part. It turned out the echo came from Camp Moonwater, across the lake. Their captain said, in our camp, everybody shouts BOOP. Everyone laughed. Then they shouted BOOP so loud the fish jumped out of the water. Max stepped forward and took the deepest breath of his life. HUSS! HUSS! HUSS! The trees shook. The canoes spun. Their captain fell off the dock. Then the bear walked out of the forest, wearing a camp shirt, and shouted HUSS! HUSS! HUSS! as well. That night, both camps sat around one fire. And Max never ran from a bear again. The end. Follow for more camp stories."
+    "narration": "Saturday morning at the basketball court, and the whole town came to watch. Max stepped up for the final shot, and the crowd shouted HUSS! HUSS! HUSS! Max took a deep breath, jumped, and threw the ball way too hard. It flew over the fence and out of sight. Meanwhile, at the bakery, the baker was pulling out fresh bread when the basketball crashed through the window and landed right in the dough. The baker looked at the ball. He looked at the dough. Then he screamed HUSS! HUSS! HUSS! Max ran in and said, sorry, I'll pay for it. The baker chased him out onto the street, holding a baguette like a sword. A car came speeding down the road. Everybody froze. The driver slammed the brakes, rolled down the window, and shouted HUSS! HUSS! HUSS! The car stopped one inch from Max. Back at the court, Max walked in covered in flour, holding a fresh loaf. He threw it, and it went straight through the hoop. The whole town shouted HUSS! HUSS! HUSS! Follow for part two."
   }
 ];
 
@@ -171,6 +114,11 @@ const sceneDefs = (Array.isArray(reel.scenes) && reel.scenes.length ? reel.scene
   label: s.label || "",
   kind: s.kind || "plain",
   nature: s.nature || "meadow",
+  labelColor: s.labelColor || "",
+  labelStroke: s.labelStroke || "",
+  car: Boolean(s.car),
+  balls: Boolean(s.balls),
+  main: typeof s.main === "number" ? s.main : -1,
   sky: s.sky || ["#6ec6ff", "#d6f1ff"],
   ground: s.ground || "#4f5560",
   emoji: s.emoji || "",
@@ -559,6 +507,105 @@ const html = `<!DOCTYPE html>
     }
   }
 
+
+  // ---- Stadium court, bakery and street-with-car scenes (like the reference video) ----
+  function houses(sc, k) {
+    var wall = ["#f4d6a0", "#f7a8a8", "#a8d8f0", "#cfe8a9", "#f6e27a"];
+    var roof = ["#c0392b", "#8e5a3c", "#6c5ce7", "#d35400"];
+    var x = -30, i = 0;
+    while (x < 1100) {
+      var w = 150 + ((i * 41 + k * 17) % 50), h = 100 + ((i * 53 + k * 7) % 50);
+      var hs = ab(sc, "left:" + x + "px;top:" + (1000 - h) + "px;width:" + w + "px;height:" + h + "px;background:" + wall[(i + k) % wall.length] + ";");
+      ab(hs, "left:-10px;top:-" + (h * 0.45) + "px;width:" + (w + 20) + "px;height:" + (h * 0.5) + "px;background:" + roof[(i + k) % roof.length] + ";clip-path:polygon(50% 0,100% 100%,0 100%);");
+      ab(hs, "left:" + (w * 0.15) + "px;top:" + (h * 0.3) + "px;width:" + (w * 0.22) + "px;height:" + (h * 0.3) + "px;background:#7ec8ff;border:4px solid #fff;box-sizing:border-box;");
+      ab(hs, "left:" + (w * 0.62) + "px;top:" + (h * 0.42) + "px;width:" + (w * 0.2) + "px;height:" + (h * 0.58) + "px;background:#7a4e2a;border-radius:6px 6px 0 0;");
+      x += w + 12; i++;
+    }
+  }
+
+  function addCar(sc, s) {
+    var c = ab(sc, "left:0px;top:1575px;width:430px;height:200px;");
+    ab(c, "left:0px;top:70px;width:430px;height:80px;border-radius:34px;background:#e63946;");
+    ab(c, "left:90px;top:14px;width:230px;height:76px;border-radius:44px 44px 0 0;background:#c1121f;");
+    ab(c, "left:106px;top:26px;width:90px;height:54px;border-radius:30px 8px 0 0;background:#bfe6ff;");
+    ab(c, "left:206px;top:26px;width:96px;height:54px;border-radius:8px 30px 0 0;background:#bfe6ff;");
+    ab(c, "left:396px;top:84px;width:30px;height:22px;border-radius:8px;background:#ffe66d;box-shadow:0 0 30px 12px rgba(255,230,109,.6);");
+    ab(c, "left:0px;top:90px;width:16px;height:22px;border-radius:6px;background:#ff7b7b;");
+    var wl = [60, 290];
+    for (var i = 0; i < 2; i++) {
+      var wh = ab(c, "left:" + wl[i] + "px;top:112px;width:84px;height:84px;border-radius:50%;background:#1b1b1b;");
+      var rim = ab(wh, "left:20px;top:20px;width:44px;height:44px;border-radius:50%;background:#c9ced6;");
+      ab(rim, "left:19px;top:4px;width:6px;height:36px;border-radius:3px;background:#7b8494;");
+      loop(wh, [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], 400, 0);
+    }
+    var dur = s.end - s.start;
+    var t0 = s.start + dur * 0.45, t1 = t0 + Math.min(2.4, dur * 0.45);
+    c.animate(
+      [{ transform: "translateX(-520px)", offset: 0 },
+       { transform: "translateX(-520px)", offset: at(t0) },
+       { transform: "translateX(1200px)", offset: Math.max(at(t0), at(t1)) },
+       { transform: "translateX(1200px)", offset: 1 }],
+      { duration: total, fill: "both", easing: "linear" });
+  }
+
+  function court(sc, s, k) {
+    ab(sc, "left:0;top:0;width:1080px;height:1100px;background:linear-gradient(180deg," + s.sky[0] + "," + s.sky[1] + ");");
+    var c1 = puffCloud(sc, 40, 150, 0.8, 0.95); flow(c1, 0, 100, 9000, 0);
+    var c2 = puffCloud(sc, 640, 330, 0.6, 0.9); flow(c2, 0, -90, 11000, 0);
+    ab(sc, "left:-300px;top:760px;width:1700px;height:700px;border-radius:50% 50% 0 0;background:#4f8a3a;");
+    // scoreboard
+    var sb = ab(sc, "left:350px;top:690px;width:380px;height:140px;background:#15181f;border-radius:10px;border:6px solid #2b303b;");
+    var t1 = ab(sb, "left:0;top:10px;width:368px;text-align:center;font-size:30px;font-weight:900;color:#fff;letter-spacing:6px;"); t1.textContent = "HOME   GUEST";
+    var t2 = ab(sb, "left:0;top:56px;width:368px;text-align:center;font-size:62px;font-weight:900;color:#ffd23f;"); t2.textContent = "12 : 12";
+    // crowd stands: three tiers of tiny spectators
+    var skinA = "radial-gradient(circle at 50% 32%, #f1c79a 0 27%, transparent 29%)";
+    var skinB = "radial-gradient(circle at 50% 32%, #8d5a3b 0 27%, transparent 29%)";
+    var shirts = "repeating-linear-gradient(90deg,#e63946 0 26px,#3a86ff 26px 52px,#ffd23f 52px 78px,#2ec4b6 78px 104px,#b37bff 104px 130px,#ffffff 130px 156px,#ff9f1c 156px 182px)";
+    for (var t = 0; t < 3; t++) {
+      var band = ab(sc, "left:0;top:" + (860 + t * 80) + "px;width:1080px;height:84px;background-image:" + skinA + "," + skinB + "," + shirts + ";background-size:26px 42px,78px 42px,182px 84px;background-position:" + (t * 9) + "px 0," + (t * 13 + 20) + "px 0," + (t * 31) + "px 0;border-bottom:8px solid rgba(40,50,70,.55);");
+      loop(band, [{ transform: "translateY(0px)" }, { transform: "translateY(-7px)" }, { transform: "translateY(0px)" }], 520 + t * 90, t * 130);
+    }
+    // court floor
+    ab(sc, "left:0;top:1090px;width:1080px;height:830px;background:linear-gradient(180deg,#2f66b5,#1f4a8c);");
+    ab(sc, "left:330px;top:1090px;width:420px;height:300px;background:#e8743b;border:6px solid #fff;box-sizing:border-box;");
+    ab(sc, "left:-60px;top:1160px;width:1200px;height:900px;border-radius:50%;border:6px solid rgba(255,255,255,.9);box-sizing:border-box;");
+    ab(sc, "left:340px;top:1500px;width:400px;height:400px;border-radius:50%;border:6px solid rgba(255,255,255,.9);box-sizing:border-box;background:rgba(255,210,63,.35);");
+    // hoop
+    ab(sc, "left:500px;top:930px;width:80px;height:170px;background:#dfe3ea;");
+    ab(sc, "left:440px;top:860px;width:200px;height:120px;background:#fff;border:6px solid #9aa3b2;box-sizing:border-box;border-radius:8px;");
+    ab(sc, "left:495px;top:905px;width:90px;height:56px;border:6px solid #e63946;box-sizing:border-box;");
+    ab(sc, "left:490px;top:968px;width:100px;height:16px;border-radius:50%;background:#ff7a1a;");
+    ab(sc, "left:498px;top:978px;width:84px;height:60px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.9) 0 4px,transparent 4px 14px);clip-path:polygon(0 0,100% 0,80% 100%,20% 100%);");
+  }
+
+  function bakery(sc, s, k) {
+    ab(sc, "left:0;top:0;width:1080px;height:1260px;background-color:#f6e3b4;" +
+      "background-image:repeating-linear-gradient(0deg,rgba(150,100,60,.22) 0px,rgba(150,100,60,.22) 4px,transparent 4px,transparent 56px)," +
+      "repeating-linear-gradient(90deg,rgba(150,100,60,.18) 0px,rgba(150,100,60,.18) 4px,transparent 4px,transparent 112px);");
+    // shelf with bread
+    ab(sc, "left:40px;top:640px;width:360px;height:22px;background:#9a6a3f;border-radius:6px;");
+    var br = ab(sc, "left:50px;top:560px;width:340px;font-size:84px;line-height:1;letter-spacing:6px;"); br.textContent = "🥖🍞🥐";
+    ab(sc, "left:40px;top:860px;width:360px;height:22px;background:#9a6a3f;border-radius:6px;");
+    var br2 = ab(sc, "left:50px;top:780px;width:340px;font-size:84px;line-height:1;letter-spacing:6px;"); br2.textContent = "🥯🍞🥖";
+    // oven
+    var ov = ab(sc, "left:640px;top:700px;width:380px;height:420px;background:#6b7280;border-radius:16px;border:8px solid #4b5563;box-sizing:border-box;");
+    for (var i = 0; i < 3; i++) ab(ov, "left:" + (60 + i * 110) + "px;top:24px;width:44px;height:44px;border-radius:50%;background:#d1d5db;border:6px solid #374151;box-sizing:border-box;");
+    var win = ab(ov, "left:34px;top:100px;width:300px;height:230px;background:linear-gradient(180deg,#ffb84d,#ff7a1a);border:8px solid #374151;box-sizing:border-box;border-radius:10px;");
+    for (var b = 0; b < 3; b++) ab(win, "left:" + (28 + b * 84) + "px;top:120px;width:70px;height:46px;border-radius:50%;background:#c76a1b;");
+    pulse(win, 0.8, 1, 900, 0);
+    // hanging lamps
+    for (var l = 0; l < 3; l++) {
+      ab(sc, "left:" + (180 + l * 340) + "px;top:0px;width:6px;height:90px;background:#6b4423;");
+      ab(sc, "left:" + (130 + l * 340) + "px;top:80px;width:106px;height:60px;border-radius:60px 60px 0 0;background:#f4a261;box-shadow:0 30px 80px 30px rgba(255,214,102,.4);");
+    }
+    // counter and tiled floor
+    ab(sc, "left:0;top:1250px;width:1080px;height:670px;background-color:#f3deb0;" +
+      "background-image:repeating-linear-gradient(0deg,rgba(150,100,60,.25) 0px,rgba(150,100,60,.25) 4px,transparent 4px,transparent 110px),repeating-linear-gradient(90deg,rgba(150,100,60,.25) 0px,rgba(150,100,60,.25) 4px,transparent 4px,transparent 150px);");
+    ab(sc, "left:0;top:1120px;width:1080px;height:150px;background:linear-gradient(180deg,#9a6a3f,#7a4e2a);");
+    ab(sc, "left:50px;top:1020px;width:980px;height:120px;background:rgba(255,255,255,.28);border:6px solid #fff;box-sizing:border-box;border-radius:10px;");
+    var cd = ab(sc, "left:70px;top:1030px;width:940px;font-size:74px;line-height:1;letter-spacing:12px;"); cd.textContent = "🥐🍰🧁🍩🥐🍰🧁🍩";
+  }
+
   var scenesEl = document.getElementById("scenes");
   D.scenes.forEach(function (s, k) {
     var sc = box(scenesEl, "");
@@ -568,6 +615,10 @@ const html = `<!DOCTYPE html>
       room(sc, s);
     } else if (s.kind === "nature") {
       nature(sc, s, k);
+    } else if (s.kind === "court") {
+      court(sc, s, k);
+    } else if (s.kind === "bakery") {
+      bakery(sc, s, k);
     } else {
       var sky = box(sc, "left:0;top:0;width:1080px;height:1480px;background:linear-gradient(180deg," + s.sky[0] + "," + s.sky[1] + ");");
       sky.className = "abs";
@@ -578,10 +629,15 @@ const html = `<!DOCTYPE html>
       var top = s.kind === "street" ? 1000 : 1480;
       var g = box(sc, "left:0;top:" + top + "px;width:1080px;height:" + (1920 - top) + "px;background:" + s.ground + ";");
       g.className = "abs";
-      if (s.kind === "street") { skyline(sc, k); road(sc); }
+      if (s.kind === "street") { skyline(sc, k); houses(sc, k); road(sc); }
     }
 
-    if (s.label) { var lb = box(sc, ""); lb.className = "label"; lb.textContent = s.label; }
+    if (s.label) {
+      var lb = box(sc, ""); lb.className = "label"; lb.textContent = s.label;
+      if (s.labelColor) lb.style.color = s.labelColor;
+      if (s.labelStroke) lb.style.webkitTextStroke = "14px " + s.labelStroke;
+      if (s.labelColor && !s.labelStroke) lb.style.webkitTextStroke = "0px";
+    }
     if (s.emoji) {
       var pr = box(sc, ""); pr.className = "prop"; pr.textContent = s.emoji;
       loop(pr, [{ transform: "translateY(0px) rotate(-4deg)" }, { transform: "translateY(-30px) rotate(4deg)" }, { transform: "translateY(0px) rotate(-4deg)" }], 1400, 0);
@@ -593,8 +649,17 @@ const html = `<!DOCTYPE html>
     place(sc, avatar(OUTFITS[(k + 6) % n], SKINS[(k + 4) % SKINS.length]), 560, 0.72, 1480, 80);
     place(sc, avatar(OUTFITS[(k + 1) % n], SKINS[(k + 1) % SKINS.length]), 10, 1.0, 1530, 120);
     place(sc, avatar(OUTFITS[(k + 3) % n], SKINS[(k + 2) % SKINS.length]), 770, 1.0, 1530, 300);
-    place(sc, avatar(OUTFITS[k % n], SKINS[k % SKINS.length]), 390, 1.45, 1770, 0);
+    place(sc, avatar(OUTFITS[s.main >= 0 ? s.main % n : k % n], SKINS[k % SKINS.length]), 390, 1.45, 1770, 0);
 
+    if (s.kind === "street" && s.car) addCar(sc, s);
+    if (s.balls) {
+      var bx = [130, 330, 700, 900];
+      for (var q = 0; q < bx.length; q++) {
+        var ball = box(sc, "position:absolute;left:" + bx[q] + "px;top:" + (q % 2 ? 1560 : 1500) + "px;font-size:84px;line-height:1;");
+        ball.textContent = "🏀";
+        loop(ball, [{ transform: "translateY(0px)" }, { transform: "translateY(-90px)" }, { transform: "translateY(0px)" }], 520, q * 140);
+      }
+    }
     var a = at(s.start), b = at(s.end), pop = Math.min(at(s.start + 0.18), b);
     sc.animate(
       [{ opacity: 0, transform: "scale(1)", offset: 0 },
@@ -640,7 +705,10 @@ console.log(`Built ${path.join(dir, "index.html")} (${duration}s, ${scenes.lengt
 
 // ---- Audio: narrator voice + a different, faster voice for every HUSS HUSS HUSS ----
 const NARRATOR = process.env.VOICE || "af_heart";
-const SHOUT_VOICE = process.env.SHOUT_VOICE || "am_adam";
+// The shout uses the narrator voice pitched UP and sped up by default (the reference clip's shout
+// is high, around 240 Hz, and very fast). Set SHOUT_VOICE to use a different voice for it.
+const SHOUT_VOICE = process.env.SHOUT_VOICE || NARRATOR;
+const SHOUT_PITCH = Number(process.env.SHOUT_PITCH || 1.2);
 
 function run(cmd, args, cwd) {
   execFileSync(cmd, args, { cwd, stdio: "inherit" });
@@ -666,32 +734,39 @@ function splitSegments(narration) {
 
 const TRIM = "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse";
 
+function atempoChain(f) {
+  const parts = [];
+  while (f > 2) { parts.push("atempo=2"); f /= 2; }
+  while (f < 0.5) { parts.push("atempo=0.5"); f /= 0.5; }
+  parts.push("atempo=" + f.toFixed(3));
+  return parts.join(",");
+}
+
 function makeSegmentAudio(seg, i, reel, dir) {
   const raw = "assets/seg" + i + "_raw.wav";
   const out = "assets/seg" + i + ".wav";
   fs.writeFileSync(path.join(dir, "seg.txt"), seg.words.join(" ") + "\n");
-  const speed = seg.shout ? Number(reel.shoutSpeed || 1.5) : Number(reel.speed || 1.1);
-  let pitchUp = 1;
+  const speed = seg.shout ? Number(reel.shoutSpeed || 2.0) : Number(reel.speed || 1.1);
+  let pitch = seg.shout ? Number(reel.shoutPitch || SHOUT_PITCH) : 1;
+  let voice = seg.shout ? SHOUT_VOICE : NARRATOR;
 
-  if (seg.shout) {
-    try {
-      run("npx", ["hyperframes", "tts", "seg.txt", "--voice", SHOUT_VOICE, "--output", raw], dir);
-    } catch (e) {
-      // that voice isn't available: reuse the narrator voice, pitched up, so it still sounds different
-      console.log("Shout voice '" + SHOUT_VOICE + "' failed; using the narrator voice with a higher pitch instead.");
-      run("npx", ["hyperframes", "tts", "seg.txt", "--voice", NARRATOR, "--output", raw], dir);
-      pitchUp = 1.12;
-    }
-  } else {
-    run("npx", ["hyperframes", "tts", "seg.txt", "--voice", NARRATOR, "--output", raw], dir);
+  try {
+    run("npx", ["hyperframes", "tts", "seg.txt", "--voice", voice, "--output", raw], dir);
+  } catch (e) {
+    if (voice === NARRATOR) throw e;
+    console.log("Shout voice '" + voice + "' failed; using the narrator voice instead.");
+    voice = NARRATOR;
+    run("npx", ["hyperframes", "tts", "seg.txt", "--voice", voice, "--output", raw], dir);
   }
 
   let filter = TRIM;
-  if (pitchUp !== 1) {
+  if (pitch !== 1) {
     const sr = probe(raw, "stream=sample_rate", dir, true);
-    filter = "asetrate=" + Math.round(sr * pitchUp) + ",aresample=" + Math.round(sr) + "," + filter;
+    filter = "asetrate=" + Math.round(sr * pitch) + ",aresample=" + Math.round(sr) + "," + filter;
   }
-  filter += ",atempo=" + (speed / pitchUp).toFixed(3) + ",apad=pad_dur=0.04";
+  filter += "," + atempoChain(speed / pitch);
+  if (seg.shout) filter += ",volume=1.35,alimiter=limit=0.95";   // punchier shout
+  filter += ",apad=pad_dur=0.04";
   run("ffmpeg", ["-v", "error", "-y", "-i", raw, "-af", filter, "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", out], dir);
   return out;
 }
