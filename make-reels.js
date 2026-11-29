@@ -1,176 +1,133 @@
 #!/usr/bin/env node
 // make-reels.js: ONE file that makes all the reels.
-//   node make-reels.js                 builds every reel
-//   node make-reels.js <reel-id>       builds just one reel
-//   VOICE=af_bella node make-reels.js  uses another voice
+//   node make-reels.js                  builds every reel
+//   node make-reels.js <reel-id>        builds just one reel
+//   VOICE=af_bella node make-reels.js   narrator voice
+//   SHOUT_VOICE=am_michael node make-reels.js   voice used for every HUSS HUSS HUSS
 //
-// For each reel it: generates the voiceover (hyperframes tts), speeds it up (ffmpeg),
-// transcribes it (hyperframes transcribe), builds the animated layout, and renders
-// out/<reel-id>.mp4 (hyperframes render).
-// Needs: Node 22+, ffmpeg, and `pip install kokoro-onnx soundfile` once.
+// Each reel: narrator voice for the story, a different and faster voice for every HUSS,
+// animated nature scenery, then renders out/<reel-id>.mp4.
+// Needs: Node 22+, ffmpeg (with ffprobe), and `pip install kokoro-onnx soundfile` once.
+// Run `npx hyperframes tts --list` to see voice names.
 
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
-const VOICE = process.env.VOICE || "af_heart";
-
-// ---- The reels: edit the narration, scenes and speed here ----
+// ---- The reels: edit narration, scenes, speed (story) and shoutSpeed (HUSS) here ----
 const REELS = [
   {
-    "id": "spooky1-the-nine-oclock-bell",
+    "id": "camp1-camp-pinewood",
     "style": "cartoon",
     "title": "Part 1",
-    "narration": "Welcome to Hollowbrook, the town where everybody shouts HUSS! HUSS! HUSS! Every night, at exactly nine o'clock, a bell rings, and the whole town opens their windows and screams HUSS! HUSS! HUSS! as loud as they can. Max moved in last week and thought it was a joke. Tonight, he stayed quiet. The bell rang. The town shouted HUSS! HUSS! HUSS! Max said nothing. The streetlights flickered, one by one. A cold fog rolled down the road. And at the end of the street, something tall appeared. It had no face. It slowly turned its head toward Max's window. Granny knocked on his door and whispered, shout, kid. Shout now! Follow for part two.",
+    "speed": 1.1,
+    "shoutSpeed": 1.5,
     "scenes": [
       {
-        "label": "HOLLOWBROOK",
-        "sky": [
-          "#0b0b2a",
-          "#2b1b5c"
-        ],
-        "ground": "#1f2430",
-        "emoji": "🏘️",
-        "kind": "street"
+        "label": "PINEWOOD",
+        "kind": "nature",
+        "nature": "lake",
+        "emoji": "🏕️"
       },
       {
-        "label": "9 PM",
-        "sky": [
-          "#0b0b2a",
-          "#2b1b5c"
-        ],
-        "ground": "#1f2430",
-        "emoji": "🔔",
-        "kind": "street"
+        "label": "FOREST TRAIL",
+        "kind": "nature",
+        "nature": "forest",
+        "emoji": "🌲"
       },
       {
-        "label": "SILENCE",
-        "sky": [
-          "#1c2233",
-          "#4a5470"
-        ],
-        "ground": "#1f2430",
-        "emoji": "🌫️",
-        "kind": "street"
+        "label": "THE RULES",
+        "kind": "nature",
+        "nature": "meadow",
+        "emoji": "📜"
       },
       {
-        "label": "THE FIGURE",
-        "sky": [
-          "#05050f",
-          "#1a1230"
-        ],
-        "ground": "#1f2430",
-        "emoji": "👻",
-        "kind": "street"
+        "label": "THE BEAR",
+        "kind": "nature",
+        "nature": "forest",
+        "emoji": "🐻"
       }
     ],
-    "speed": 1.15
+    "narration": "Welcome to Camp Pinewood, the only camp where everybody shouts HUSS! HUSS! HUSS! when they see a bear. Max arrived this morning with a giant backpack and zero clue. The counselor said, rule number one, if you see a bear, you shout. Rule number two, you shout together. Max laughed. Then the bushes shook. A huge brown bear walked out holding a marshmallow. Everybody froze. The counselor whispered, now! Max forgot the rule and said, hello, mister bear. The bear tilted his head. Then the whole camp screamed HUSS! HUSS! HUSS! The bear dropped the marshmallow and ran away. Max whispered, ohhh. Follow for part two."
   },
   {
-    "id": "spooky2-the-quiet",
+    "id": "camp2-the-hike",
     "style": "cartoon",
     "title": "Part 2",
-    "narration": "Part two. Max couldn't sleep. Granny sat at his kitchen table, shaking. She said, a long time ago, this town was silent. And the silence woke up something. We call it the Quiet. It takes anyone who stays silent. That's why we shout HUSS! HUSS! HUSS! every night, to keep it away. Max laughed nervously. Then the lights went out. Every window in town went dark. No dogs. No wind. Not a single sound. Something scratched slowly at the front door. The doorknob began to turn. Max opened his mouth to shout, but no sound came out. His voice was gone. Follow for the final part.",
+    "speed": 1.1,
+    "shoutSpeed": 1.5,
     "scenes": [
       {
-        "label": "GRANNY'S STORY",
-        "sky": [
-          "#3b2a3f",
-          "#5a3f55"
-        ],
-        "ground": "#2b1f2a",
-        "emoji": "🕯️",
-        "kind": "room"
+        "label": "THE HIKE",
+        "kind": "nature",
+        "nature": "mountain",
+        "emoji": "⛰️"
       },
       {
-        "label": "THE QUIET",
-        "sky": [
-          "#05050f",
-          "#1a1230"
-        ],
-        "ground": "#1f2430",
-        "emoji": "🌑",
-        "kind": "plain"
+        "label": "THE GOAT",
+        "kind": "nature",
+        "nature": "mountain",
+        "emoji": "🐐"
       },
       {
-        "label": "LIGHTS OUT",
-        "sky": [
-          "#0d0b17",
-          "#1b1730"
-        ],
-        "ground": "#14111f",
-        "emoji": "🏚️",
-        "kind": "room"
+        "label": "THE ECHO",
+        "kind": "nature",
+        "nature": "mist",
+        "emoji": "🌫️"
       },
       {
-        "label": "THE DOORKNOB",
-        "sky": [
-          "#1a1226",
-          "#33224a"
-        ],
-        "ground": "#14111f",
-        "emoji": "🚪",
-        "kind": "room"
+        "label": "THE SUMMIT",
+        "kind": "nature",
+        "nature": "meadow",
+        "emoji": "🏔️"
       }
     ],
-    "speed": 1.15
+    "narration": "Part two. The next morning, Max and his team hiked up the big mountain. Halfway up, a grumpy goat blocked the trail. He would not move. The counselor sighed and said, only one thing works on a goat. Everybody took a deep breath and shouted HUSS! HUSS! HUSS! The goat jumped so high he landed on a rock. The path was clear. At the top, Max shouted it again just to hear the echo. HUSS! HUSS! HUSS! The mountain shouted back, HUSS! HUSS! HUSS! But it came a second too early. Nobody had said it yet. Everybody turned around slowly. Follow for the final part."
   },
   {
-    "id": "spooky3-the-loudest-huss",
+    "id": "camp3-the-rival-camp",
     "style": "cartoon",
     "title": "Part 3",
-    "narration": "Final part. Max's voice was gone, and the door creaked open. The Quiet stepped inside, taller than the ceiling. Granny pulled out an old brass bell and rang it as hard as she could. One by one, windows opened across town. A shout echoed from the bakery. Another from the basketball court. Then another. Soon the whole town was screaming HUSS! HUSS! HUSS! together. Max felt something rising in his chest. He took the deepest breath of his life and shouted HUSS! HUSS! HUSS! The Quiet shattered like glass. Silence followed, but a normal silence, with crickets. Max smiled. Then, from his own shadow on the wall, a tiny whisper said, huss. huss. huss. The end. Follow for more spooky town stories.",
+    "speed": 1.1,
+    "shoutSpeed": 1.5,
     "scenes": [
       {
-        "label": "NO VOICE",
-        "sky": [
-          "#2a2036",
-          "#4a3560"
-        ],
-        "ground": "#1d1629",
-        "emoji": "😶",
-        "kind": "room"
+        "label": "THE LAKE",
+        "kind": "nature",
+        "nature": "lake",
+        "emoji": "⛺"
       },
       {
-        "label": "THE BELL",
-        "sky": [
-          "#0b0b2a",
-          "#2b1b5c"
-        ],
-        "ground": "#1f2430",
-        "emoji": "🔔",
-        "kind": "street"
+        "label": "CHALLENGE",
+        "kind": "nature",
+        "nature": "forest",
+        "emoji": "📢"
       },
       {
-        "label": "ALL TOGETHER",
-        "sky": [
-          "#0b0b2a",
-          "#2b1b5c"
-        ],
-        "ground": "#1f2430",
-        "emoji": "📢",
-        "kind": "street"
+        "label": "SHOWDOWN",
+        "kind": "nature",
+        "nature": "lake",
+        "emoji": "😤"
       },
       {
-        "label": "THE LAST WHISPER",
-        "sky": [
-          "#0d0b17",
-          "#241a3d"
-        ],
-        "ground": "#14111f",
-        "emoji": "🌙",
-        "kind": "room"
+        "label": "CAMPFIRE",
+        "kind": "nature",
+        "nature": "night",
+        "emoji": "🔥"
       }
     ],
-    "speed": 1.15
+    "narration": "Final part. It turned out the echo came from Camp Moonwater, across the lake. Their captain said, in our camp, everybody shouts BOOP. Everyone laughed. Then they shouted BOOP so loud the fish jumped out of the water. Max stepped forward and took the deepest breath of his life. HUSS! HUSS! HUSS! The trees shook. The canoes spun. Their captain fell off the dock. Then the bear walked out of the forest, wearing a camp shirt, and shouted HUSS! HUSS! HUSS! as well. That night, both camps sat around one fire. And Max never ran from a bear again. The end. Follow for more camp stories."
   }
 ];
 
-// ---- Layout builder: writes reels/<id>/index.html from the transcript ----
+// ---- Layout builder: writes reels/<id>/index.html from words.json ----
 function buildHtml(reel) {
   const id = reel.id;
 const dir = path.join("reels", id);
-const raw = JSON.parse(fs.readFileSync(path.join(dir, "assets", "transcript.json"), "utf8"));
+const wordsFile = path.join(dir, "assets", "words.json");
+const raw = JSON.parse(
+  fs.readFileSync(fs.existsSync(wordsFile) ? wordsFile : path.join(dir, "assets", "transcript.json"), "utf8")
+);
 
 function extractWords(t) {
   const list = Array.isArray(t)
@@ -181,6 +138,7 @@ function extractWords(t) {
       text: String(w.text ?? w.word ?? "").trim(),
       start: Number(w.start ?? w.startTime ?? 0),
       end: Number(w.end ?? w.endTime ?? 0),
+      shout: Boolean(w.shout),
     }))
     .filter((w) => w.text);
 }
@@ -195,12 +153,13 @@ const caps = words.map((w, i) => ({
   text: w.text.replace(/[,.;:]+$/, ""),
   start: w.start,
   end: i + 1 < words.length ? words[i + 1].start : w.end + 0.6,
+  shout: w.shout || /huss/i.test(w.text),
 }));
 
 // Every spoken HUSS is a shout window: characters open their mouths and jump.
 const shouts = [];
 words.forEach((w, i) => {
-  if (!/huss/i.test(w.text)) return;
+  if (!(w.shout || /huss/i.test(w.text))) return;
   const next = words[i + 1];
   let end = w.end;
   if (next && next.start > w.start) end = Math.min(w.end, next.start - 0.06);
@@ -211,6 +170,7 @@ words.forEach((w, i) => {
 const sceneDefs = (Array.isArray(reel.scenes) && reel.scenes.length ? reel.scenes : [{}]).map((s) => ({
   label: s.label || "",
   kind: s.kind || "plain",
+  nature: s.nature || "meadow",
   sky: s.sky || ["#6ec6ff", "#d6f1ff"],
   ground: s.ground || "#4f5560",
   emoji: s.emoji || "",
@@ -296,13 +256,13 @@ const html = `<!DOCTYPE html>
 
   // Outfits: new colors and styles (stripes, jackets, hoodies, jerseys, chef hat, glasses).
   var OUTFITS = [
-    { style: "stripe", c1: "#7b2ff7", c2: "#c6ff3d", hair: "#1b1b1b", pants: "#23233a" },
+    { style: "stripe", c1: "#7b2ff7", c2: "#c6ff3d", hair: "#1b1b1b", pants: "#23233a", pack: "#e8a317" },
     { style: "jacket", c1: "#17171f", c2: "#ffcc33", hair: "#8a3b12", pants: "#3a3a4d", sleeve: true },
-    { style: "hoodie", c1: "#ff7a1a", c2: "#ffb347", hair: "#2b1d12", pants: "#2b2b3f", sleeve: true },
+    { style: "hoodie", c1: "#ff7a1a", c2: "#ffb347", hair: "#2b1d12", pants: "#2b2b3f", sleeve: true, pack: "#1f6f5c" },
     { style: "jersey", c1: "#0fb5a6", c2: "#ffffff", hair: "#111111", pants: "#1d2b3a", num: "13" },
     { style: "stripe", c1: "#ff3d81", c2: "#2b2b3a", hair: "#e9c46a", pants: "#2f2f45", glasses: true },
     { style: "jacket", c1: "#f2f2f7", c2: "#8a2be2", hair: "#1b1b1b", pants: "#3b2f5a", sleeve: true, hat: "chef" },
-    { style: "tee", c1: "#3d7bff", c2: "#ffffff", hair: "#6b3b1b", pants: "#222b45" },
+    { style: "tee", c1: "#3d7bff", c2: "#ffffff", hair: "#6b3b1b", pants: "#222b45", pack: "#d4572a" },
     { style: "hoodie", c1: "#2ecc71", c2: "#145a32", hair: "#d9a441", pants: "#1f2a36", sleeve: true, hat: "cap" }
   ];
   var SKINS = ["#f2c9a0", "#c68a5b", "#8d5a3b", "#ffd9b3", "#e8b48a"];
@@ -328,6 +288,8 @@ const html = `<!DOCTYPE html>
     var armR = box(a, "left:243px;top:200px;width:62px;height:180px;border-radius:18px;background:" + armBg + ";transform-origin:50% 8%;");
     box(armL, "left:0;top:130px;width:62px;height:50px;border-radius:0 0 18px 18px;background:" + skin + ";");
     box(armR, "left:0;top:130px;width:62px;height:50px;border-radius:0 0 18px 18px;background:" + skin + ";");
+    // backpack (peeks out behind the torso)
+    if (o.pack) box(a, "left:26px;top:214px;width:248px;height:172px;border-radius:24px;background:" + o.pack + ";");
     // torso
     var bg = o.c1;
     if (o.style === "stripe") bg = "repeating-linear-gradient(180deg," + o.c1 + " 0px," + o.c1 + " 26px," + o.c2 + " 26px," + o.c2 + " 52px)";
@@ -433,6 +395,170 @@ const html = `<!DOCTYPE html>
     floor.className = "abs";
   }
 
+
+  // ---- Nature scenery: mountains, hills, lake, trees, sun/moon, birds, fireflies ----
+  var NATURE = {
+    meadow:   { sky: ["#4fc3ff", "#e2f6ff"], far: "#9ec5e8", hill1: "#8bdc6e", hill2: "#6cc653", grass: ["#58b94a", "#3f9a3c"], sun: true, trees: "round", flowers: true, birds: true },
+    forest:   { sky: ["#78cdea", "#e6f6ee"], far: "#6fae9a", hill1: "#3f9b57", hill2: "#2e8049", grass: ["#3a9145", "#276b34"], sun: true, trees: "pine", rays: true, birds: true },
+    lake:     { sky: ["#ff9a62", "#ffe7b8"], far: "#b98aa8", hill1: "#5aa05a", hill2: "#3f8a4c", grass: ["#4c9c52", "#2f7040"], sun: true, sunset: true, trees: "pine", water: true, birds: true },
+    mountain: { sky: ["#58bfff", "#e9f7ff"], far: "#8fb2d6", hill1: "#74bd6a", hill2: "#5aa85a", grass: ["#55a84f", "#3b8a3d"], sun: true, peaks: true, trees: "pine", birds: true },
+    night:    { sky: ["#070b24", "#22386b"], far: "#1c2a52", hill1: "#16331f", hill2: "#0f2617", grass: ["#12301d", "#0a1c12"], moon: true, stars: true, trees: "pine", dark: true, fireflies: true, glow: true },
+    mist:     { sky: ["#b8c7c9", "#e7eeee"], far: "#93a8a8", hill1: "#5f8f76", hill2: "#4a7a64", grass: ["#4a7d62", "#34604b"], trees: "pine", fog: true }
+  };
+
+  function rndFor(seed) {
+    var h = (seed * 2654435761) | 0;
+    return function () {
+      h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x6d2b79f5) | 0;
+      return ((h >>> 0) % 100000) / 100000;
+    };
+  }
+  function ab(parent, css) { return box(parent, "position:absolute;" + css); }
+  function flow(el, from, to, period, delay) {
+    el.animate([{ transform: "translateX(" + from + "px)" }, { transform: "translateX(" + to + "px)" }],
+      { duration: period, delay: delay || 0, iterations: Math.ceil(total / period) + 1, fill: "both", easing: "linear" });
+  }
+  function pulse(el, lo, hi, period, delay) {
+    el.animate([{ opacity: lo }, { opacity: hi }, { opacity: lo }],
+      { duration: period, delay: delay || 0, iterations: Math.ceil(total / period) + 1, fill: "both", easing: "ease-in-out" });
+  }
+  function sway(el, deg, period, delay) {
+    loop(el, [{ transform: "rotate(" + (-deg) + "deg)" }, { transform: "rotate(" + deg + "deg)" }, { transform: "rotate(" + (-deg) + "deg)" }], period, delay);
+  }
+
+  function pine(parent, x, baseY, sc, c1, c2) {
+    var w = 120 * sc, h = 240 * sc;
+    var t = ab(parent, "left:" + (x - w / 2) + "px;top:" + (baseY - h) + "px;width:" + w + "px;height:" + h + "px;transform-origin:50% 100%;");
+    ab(t, "left:" + (w * 0.44) + "px;top:" + (h * 0.82) + "px;width:" + (w * 0.12) + "px;height:" + (h * 0.18) + "px;background:#6b4423;");
+    ab(t, "left:0px;top:" + (h * 0.52) + "px;width:" + w + "px;height:" + (h * 0.4) + "px;background:" + c1 + ";clip-path:polygon(50% 0,100% 100%,0 100%);");
+    ab(t, "left:" + (w * 0.1) + "px;top:" + (h * 0.28) + "px;width:" + (w * 0.8) + "px;height:" + (h * 0.4) + "px;background:" + c2 + ";clip-path:polygon(50% 0,100% 100%,0 100%);");
+    ab(t, "left:" + (w * 0.2) + "px;top:0px;width:" + (w * 0.6) + "px;height:" + (h * 0.4) + "px;background:" + c1 + ";clip-path:polygon(50% 0,100% 100%,0 100%);");
+    return t;
+  }
+  function roundTree(parent, x, baseY, sc, c1, c2) {
+    var w = 150 * sc, h = 230 * sc;
+    var t = ab(parent, "left:" + (x - w / 2) + "px;top:" + (baseY - h) + "px;width:" + w + "px;height:" + h + "px;transform-origin:50% 100%;");
+    ab(t, "left:" + (w * 0.43) + "px;top:" + (h * 0.55) + "px;width:" + (w * 0.14) + "px;height:" + (h * 0.45) + "px;background:#7a4e2a;");
+    ab(t, "left:0px;top:" + (h * 0.18) + "px;width:" + w + "px;height:" + (h * 0.52) + "px;border-radius:50%;background:" + c1 + ";");
+    ab(t, "left:" + (w * 0.16) + "px;top:0px;width:" + (w * 0.68) + "px;height:" + (h * 0.45) + "px;border-radius:50%;background:" + c2 + ";");
+    return t;
+  }
+  function puffCloud(parent, x, y, sc, alpha) {
+    var c = ab(parent, "left:" + x + "px;top:" + y + "px;width:300px;height:110px;transform:scale(" + sc + ");transform-origin:0 0;opacity:" + alpha + ";");
+    ab(c, "left:0;top:40px;width:300px;height:70px;border-radius:40px;background:#fff;");
+    ab(c, "left:40px;top:6px;width:110px;height:100px;border-radius:50%;background:#fff;");
+    ab(c, "left:120px;top:0px;width:130px;height:110px;border-radius:50%;background:#fff;");
+    return c;
+  }
+
+  function nature(sc, s, k) {
+    var th = NATURE[s.nature] || NATURE.meadow;
+    var r = rndFor(k * 97 + 13);
+    var c1 = th.dark ? "#0d2a1a" : "#2f8f4e", c2 = th.dark ? "#14402a" : "#3aa65c";
+    if (th.trees === "round") { c1 = "#3fae4e"; c2 = "#58c75f"; }
+
+    // sky
+    ab(sc, "left:0;top:0;width:1080px;height:1300px;background:linear-gradient(180deg," + th.sky[0] + "," + th.sky[1] + ");");
+    if (th.stars) {
+      for (var i = 0; i < 46; i++) {
+        var st = ab(sc, "left:" + (r() * 1060) + "px;top:" + (r() * 760) + "px;width:" + (3 + r() * 5) + "px;height:" + (3 + r() * 5) + "px;border-radius:50%;background:#fff;");
+        pulse(st, 0.25, 1, 1400 + r() * 1600, r() * 1500);
+      }
+    }
+    var sx = 120 + ((k * 260) % 700);
+    if (th.sun) {
+      var col = th.sunset ? "#ffd27a" : "#fff3a0";
+      var rays = ab(sc, "left:" + (sx - 340) + "px;top:" + (330 - 340) + "px;width:700px;height:700px;border-radius:50%;" +
+        "background:repeating-conic-gradient(rgba(255,255,255,.28) 0deg 7deg, rgba(255,255,255,0) 7deg 20deg);" +
+        "-webkit-mask-image:radial-gradient(circle, #000 15%, transparent 68%);mask-image:radial-gradient(circle, #000 15%, transparent 68%);");
+      loop(rays, [{ transform: "rotate(0deg)" }, { transform: "rotate(30deg)" }], 12000, 0);
+      ab(sc, "left:" + (sx - 95) + "px;top:235px;width:190px;height:190px;border-radius:50%;background:" + col + ";box-shadow:0 0 120px 60px rgba(255,236,150,.55);");
+    }
+    if (th.moon) {
+      ab(sc, "left:" + (sx - 90) + "px;top:240px;width:180px;height:180px;border-radius:50%;background:#f4f1d8;box-shadow:0 0 110px 50px rgba(190,210,255,.35);");
+      ab(sc, "left:" + (sx - 40) + "px;top:290px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.08);");
+      ab(sc, "left:" + (sx + 20) + "px;top:340px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.08);");
+    }
+    if (!th.dark && !th.fog) {
+      var cl1 = puffCloud(sc, 60 + r() * 200, 560 + r() * 80, 0.9, 0.95); flow(cl1, 0, 120, 9000, 0);
+      var cl2 = puffCloud(sc, 600 + r() * 150, 420 + r() * 80, 0.7, 0.9); flow(cl2, 0, -120, 11000, 0);
+    }
+
+    // far mountains
+    var far = ab(sc, "left:-40px;top:700px;width:1160px;height:420px;background:" + th.far + ";" +
+      "clip-path:polygon(0 100%,0 62%,10% 38%,20% 64%,32% 22%,45% 60%,58% 30%,70% 62%,82% 34%,92% 56%,100% 44%,100% 100%);");
+    if (th.peaks) {
+      ab(sc, "left:80px;top:430px;width:620px;height:640px;background:#8c9fb5;clip-path:polygon(50% 0,100% 100%,0 100%);");
+      ab(sc, "left:230px;top:430px;width:320px;height:220px;background:#fff;clip-path:polygon(50% 0,100% 100%,0 100%);");
+      ab(sc, "left:420px;top:560px;width:640px;height:520px;background:#7c92ab;clip-path:polygon(50% 0,100% 100%,0 100%);");
+      ab(sc, "left:560px;top:560px;width:360px;height:200px;background:#fff;clip-path:polygon(50% 0,100% 100%,0 100%);");
+    }
+
+    // hills (and lake)
+    ab(sc, "left:-260px;top:930px;width:1600px;height:800px;border-radius:50% 50% 0 0;background:" + th.hill1 + ";");
+    if (th.water) {
+      var wt = ab(sc, "left:0;top:990px;width:1080px;height:260px;background:linear-gradient(180deg,#58c0e6,#2a79b5);overflow:hidden;");
+      for (var q = 0; q < 12; q++) {
+        var sh = ab(wt, "left:" + (r() * 1000) + "px;top:" + (10 + r() * 230) + "px;width:" + (60 + r() * 120) + "px;height:6px;border-radius:3px;background:rgba(255,255,255,.55);");
+        pulse(sh, 0.1, 0.9, 1200 + r() * 1500, r() * 1200);
+        flow(sh, 0, 40 + r() * 40, 3000 + r() * 2000, 0);
+      }
+      ab(wt, "left:" + (sx - 40) + "px;top:0px;width:80px;height:260px;background:linear-gradient(180deg,rgba(255,226,140,.8),rgba(255,226,140,0));border-radius:40px;");
+    }
+    ab(sc, "left:-420px;top:1040px;width:1700px;height:800px;border-radius:50% 50% 0 0;background:" + th.hill2 + ";");
+
+    // trees behind the characters
+    var n = th.trees === "round" ? 7 : 11;
+    for (var t = 0; t < n; t++) {
+      var tx = 40 + (t * 1000) / (n - 1) + (r() - 0.5) * 60;
+      var by = 1040 + r() * 90, scl = 0.6 + r() * 0.5;
+      var tr = th.trees === "round" ? roundTree(sc, tx, by, scl, c1, c2) : pine(sc, tx, by, scl, c1, c2);
+      sway(tr, 1.6, 2800 + r() * 1800, r() * 1500);
+    }
+
+    // foreground ground
+    ab(sc, "left:0;top:1260px;width:1080px;height:660px;background:linear-gradient(180deg," + th.grass[0] + "," + th.grass[1] + ");");
+    ab(sc, "left:110px;top:1500px;width:860px;height:460px;border-radius:50%;background:rgba(214,176,116,.5);");
+    if (th.flowers) {
+      var fc = ["#ff6fa5", "#ffd23f", "#ffffff", "#b37bff"];
+      for (var f = 0; f < 34; f++) {
+        var fx = r() * 1040, fy = 1290 + r() * 600;
+        ab(sc, "left:" + fx + "px;top:" + fy + "px;width:20px;height:20px;border-radius:50%;background:" + fc[f % 4] + ";box-shadow:0 0 0 6px rgba(255,255,255,.25);");
+      }
+    }
+    if (th.rays) {
+      for (var rr = 0; rr < 4; rr++) {
+        var ray = ab(sc, "left:" + (120 + rr * 230) + "px;top:0px;width:120px;height:1300px;background:linear-gradient(180deg,rgba(255,255,220,.42),rgba(255,255,220,0));transform:rotate(14deg);transform-origin:50% 0;");
+        pulse(ray, 0.25, 0.8, 2600 + rr * 500, rr * 400);
+      }
+    }
+    if (th.fog) {
+      for (var fg = 0; fg < 4; fg++) {
+        var band = ab(sc, "left:-200px;top:" + (900 + fg * 170) + "px;width:1500px;height:170px;border-radius:50%;background:rgba(255,255,255,.5);filter:blur(34px);");
+        flow(band, 0, fg % 2 ? -140 : 140, 7000 + fg * 1500, 0);
+      }
+    }
+    if (th.glow) {
+      var gl = ab(sc, "left:0;top:1300px;width:1080px;height:620px;background:radial-gradient(ellipse at 50% 100%, rgba(255,150,50,.55), rgba(255,150,50,0) 65%);");
+      pulse(gl, 0.6, 1, 700, 0);
+    }
+    if (th.fireflies) {
+      for (var ff = 0; ff < 18; ff++) {
+        var fl = ab(sc, "left:" + (r() * 1040) + "px;top:" + (900 + r() * 800) + "px;width:12px;height:12px;border-radius:50%;background:#ffef7a;box-shadow:0 0 18px 8px rgba(255,239,122,.7);");
+        pulse(fl, 0.1, 1, 900 + r() * 1400, r() * 1200);
+        loop(fl, [{ transform: "translate(0px,0px)" }, { transform: "translate(" + ((r() - 0.5) * 120) + "px," + ((r() - 0.5) * 120) + "px)" }, { transform: "translate(0px,0px)" }], 3000 + r() * 2500, 0);
+      }
+    }
+    if (th.birds) {
+      for (var bd = 0; bd < 3; bd++) {
+        var bw = ab(sc, "left:0px;top:" + (300 + bd * 90 + r() * 60) + "px;width:70px;height:34px;");
+        bw.innerHTML = '<svg width="70" height="34" viewBox="0 0 70 34"><path d="M2 26 Q18 2 35 24 Q52 2 68 26" fill="none" stroke="#1f2933" stroke-width="5" stroke-linecap="round"/></svg>';
+        flow(bw, -120, 1200, 8000 + bd * 2200, bd * 1800);
+        loop(bw.firstChild, [{ transform: "scaleY(1)" }, { transform: "scaleY(0.45)" }, { transform: "scaleY(1)" }], 420, bd * 90);
+      }
+    }
+  }
+
   var scenesEl = document.getElementById("scenes");
   D.scenes.forEach(function (s, k) {
     var sc = box(scenesEl, "");
@@ -440,6 +566,8 @@ const html = `<!DOCTYPE html>
 
     if (s.kind === "room") {
       room(sc, s);
+    } else if (s.kind === "nature") {
+      nature(sc, s, k);
     } else {
       var sky = box(sc, "left:0;top:0;width:1080px;height:1480px;background:linear-gradient(180deg," + s.sky[0] + "," + s.sky[1] + ");");
       sky.className = "abs";
@@ -483,7 +611,7 @@ const html = `<!DOCTYPE html>
   var wordsEl = document.getElementById("words");
   D.caps.forEach(function (c, i) {
     var el = document.createElement("div");
-    var hot = /huss/i.test(c.text);
+    var hot = c.shout || /huss/i.test(c.text);
     el.className = "word" + (hot ? " hot" : "");
     el.textContent = hot ? c.text.toUpperCase() : c.text;
     wordsEl.appendChild(el);
@@ -510,8 +638,98 @@ fs.writeFileSync(path.join(dir, "index.html"), html);
 console.log(`Built ${path.join(dir, "index.html")} (${duration}s, ${scenes.length} scenes, ${shouts.length} shouts)`);
 }
 
+// ---- Audio: narrator voice + a different, faster voice for every HUSS HUSS HUSS ----
+const NARRATOR = process.env.VOICE || "af_heart";
+const SHOUT_VOICE = process.env.SHOUT_VOICE || "am_adam";
+
 function run(cmd, args, cwd) {
   execFileSync(cmd, args, { cwd, stdio: "inherit" });
+}
+function probe(file, entry, cwd, stream) {
+  const args = ["-v", "error"];
+  if (stream) args.push("-select_streams", "a:0");
+  args.push("-show_entries", entry, "-of", "csv=p=0", file);
+  return parseFloat(execFileSync("ffprobe", args, { cwd }).toString().trim());
+}
+
+// Splits the narration into runs: normal words, then a run of HUSS words, and so on.
+function splitSegments(narration) {
+  const segs = [];
+  for (const tok of narration.split(/\s+/).filter(Boolean)) {
+    const shout = /huss/i.test(tok);
+    const last = segs[segs.length - 1];
+    if (last && last.shout === shout) last.words.push(tok);
+    else segs.push({ shout, words: [tok] });
+  }
+  return segs;
+}
+
+const TRIM = "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse";
+
+function makeSegmentAudio(seg, i, reel, dir) {
+  const raw = "assets/seg" + i + "_raw.wav";
+  const out = "assets/seg" + i + ".wav";
+  fs.writeFileSync(path.join(dir, "seg.txt"), seg.words.join(" ") + "\n");
+  const speed = seg.shout ? Number(reel.shoutSpeed || 1.5) : Number(reel.speed || 1.1);
+  let pitchUp = 1;
+
+  if (seg.shout) {
+    try {
+      run("npx", ["hyperframes", "tts", "seg.txt", "--voice", SHOUT_VOICE, "--output", raw], dir);
+    } catch (e) {
+      // that voice isn't available: reuse the narrator voice, pitched up, so it still sounds different
+      console.log("Shout voice '" + SHOUT_VOICE + "' failed; using the narrator voice with a higher pitch instead.");
+      run("npx", ["hyperframes", "tts", "seg.txt", "--voice", NARRATOR, "--output", raw], dir);
+      pitchUp = 1.12;
+    }
+  } else {
+    run("npx", ["hyperframes", "tts", "seg.txt", "--voice", NARRATOR, "--output", raw], dir);
+  }
+
+  let filter = TRIM;
+  if (pitchUp !== 1) {
+    const sr = probe(raw, "stream=sample_rate", dir, true);
+    filter = "asetrate=" + Math.round(sr * pitchUp) + ",aresample=" + Math.round(sr) + "," + filter;
+  }
+  filter += ",atempo=" + (speed / pitchUp).toFixed(3) + ",apad=pad_dur=0.04";
+  run("ffmpeg", ["-v", "error", "-y", "-i", raw, "-af", filter, "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", out], dir);
+  return out;
+}
+
+function normalizeTranscript(t) {
+  const list = Array.isArray(t) ? t : t.words || (t.segments ? t.segments.flatMap((s) => s.words || []) : []);
+  return list
+    .map((w) => ({ text: String(w.text ?? w.word ?? "").trim(), start: Number(w.start ?? w.startTime ?? 0), end: Number(w.end ?? w.endTime ?? 0) }))
+    .filter((w) => w.text);
+}
+
+// Word timings: HUSS words come from the known segment lengths; other words use the transcript
+// when it matches, otherwise they are spread across the segment by word length.
+function buildWords(segs, times, transcript) {
+  const words = [];
+  segs.forEach((seg, i) => {
+    const { start, end } = times[i];
+    const n = seg.words.length;
+    if (seg.shout) {
+      const d = (end - start) / n;
+      seg.words.forEach((w, j) => words.push({ text: w, start: start + j * d, end: start + (j + 1) * d - 0.01, shout: true }));
+      return;
+    }
+    const inside = transcript ? transcript.filter((t) => { const m = (t.start + t.end) / 2; return m >= start - 0.05 && m <= end + 0.05; }) : [];
+    if (inside.length === n) {
+      seg.words.forEach((w, j) => words.push({ text: w, start: inside[j].start, end: inside[j].end, shout: false }));
+    } else {
+      const total = seg.words.reduce((a, w) => a + w.length + 1, 0);
+      const span = Math.max(0.1, end - start - 0.04);
+      let t = start;
+      seg.words.forEach((w) => {
+        const d = (span * (w.length + 1)) / total;
+        words.push({ text: w, start: t, end: t + d * 0.95, shout: false });
+        t += d;
+      });
+    }
+  });
+  return words;
 }
 
 function makeReel(reel) {
@@ -519,17 +737,31 @@ function makeReel(reel) {
   fs.mkdirSync(path.join(dir, "assets"), { recursive: true });
   fs.mkdirSync("out", { recursive: true });
   fs.writeFileSync(path.join(dir, "script.txt"), reel.narration + "\n");
-
   console.log("\n=== " + reel.id + " ===");
-  run("npx", ["hyperframes", "tts", "script.txt", "--voice", VOICE, "--output", "assets/voiceover.wav"], dir);
 
-  const speed = Number(reel.speed || 1);
-  if (speed !== 1) {
-    run("ffmpeg", ["-v", "error", "-y", "-i", "assets/voiceover.wav", "-filter:a", "atempo=" + speed, "assets/voiceover_fast.wav"], dir);
-    fs.renameSync(path.join(dir, "assets", "voiceover_fast.wav"), path.join(dir, "assets", "voiceover.wav"));
+  const segs = splitSegments(reel.narration);
+  const files = segs.map((seg, i) => makeSegmentAudio(seg, i, reel, dir));
+
+  let t = 0;
+  const times = files.map((f) => {
+    const d = probe(f, "format=duration", dir);
+    const span = { start: t, end: t + d };
+    t += d;
+    return span;
+  });
+
+  fs.writeFileSync(path.join(dir, "assets", "concat.txt"), files.map((f) => "file '" + path.basename(f) + "'").join("\n") + "\n");
+  run("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", "concat.txt", "-c", "copy", "voiceover.wav"], path.join(dir, "assets"));
+
+  let transcript = null;
+  try {
+    run("npx", ["hyperframes", "transcribe", "assets/voiceover.wav", "--output", "assets/transcript.json"], dir);
+    transcript = normalizeTranscript(JSON.parse(fs.readFileSync(path.join(dir, "assets", "transcript.json"), "utf8")));
+  } catch (e) {
+    console.log("Transcribe step failed; spreading words across each voice segment instead.");
   }
 
-  run("npx", ["hyperframes", "transcribe", "assets/voiceover.wav", "--output", "assets/transcript.json"], dir);
+  fs.writeFileSync(path.join(dir, "assets", "words.json"), JSON.stringify(buildWords(segs, times, transcript)));
   buildHtml(reel);
   run("npx", ["hyperframes", "render", "--output", path.join("..", "..", "out", reel.id + ".mp4")], dir);
 }
