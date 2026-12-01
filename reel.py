@@ -21,6 +21,12 @@ except ImportError:
 
 # ============================ embedded: name-specific puns ============================
 PUNS_JSON = r'''{
+  "shaban": {
+    "kind": "talk",
+    "title": "SHABAN = SHA + BAN",
+    "caption": "Po kqyr historinë: Shaban don me thanë \"sha\" plus \"ban\"... [y]shumë flet[/y], [r]pak ban.[/r]",
+    "say": "Po kqyr historinë: Shaban don me thanë sha plus ban... shumë flet, pak ban."
+  },
   "alban": {
     "title": "ALBAN = SHQIPTAR",
     "caption": "Po kqyr historinë: Alban don me thanë [y]Shqiptar[/y], si flamuri kuq e zi... [r]kuq prej inatit, zi prej borxhit.[/r]",
@@ -286,8 +292,24 @@ function vFlag(t, d, S) {
   }
 }
 
+function vTalk(t, d, S) {
+  person(380, 1080, 1.15, { t, arm: 'wave', mood: 'smile' });
+  const words = ['bla bla bla', 'plan plan', 'bla bla bla', 'ideja!'];
+  for (let i = 0; i < 4; i++) {
+    const k = easeBack((t - 0.3 - i * 0.55) / 0.4); if (k <= 0) continue;
+    const bx = 560 + (i % 2) * 40, by = 330 + i * 120;
+    ctx.save(); ctx.translate(bx + 150, by); ctx.scale(k, k);
+    ctx.fillStyle = '#fff'; rr(-150, -42, 300, 84, 42); ctx.fill();
+    ctx.fillStyle = '#222'; ctx.font = `800 36px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(words[i], 0, 3); ctx.restore();
+  }
+  const k2 = easeOut((t - d * 0.55) / 0.4); if (k2 > 0) {
+    ctx.save(); ctx.globalAlpha = k2; ctx.fillStyle = '#fff'; ctx.font = `800 30px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText('PUNA: 2%', 600, 880);
+    ctx.fillStyle = 'rgba(255,255,255,.2)'; rr(600, 905, 380, 26, 13); ctx.fill(); ctx.fillStyle = '#ffe814'; rr(600, 905, 14, 26, 13); ctx.fill(); ctx.restore();
+  }
+}
+
 /* ---------- scene registry ---------- */
-const KINDS = { people: vPeople, million: vMillion, gym: vGym, chat: vChat, flag: vFlag };
+const KINDS = { people: vPeople, million: vMillion, gym: vGym, chat: vChat, flag: vFlag, talk: vTalk };
 let SC = null;
 window.setScenes = s => { SC = s; };
 window.frame = (i, t) => {
@@ -385,7 +407,7 @@ def build_scenes(name):
              caption=f'E kur e pyet {Nd} "ku je?", thotë "po vij 5 minuta". [r]Ende po e kërkon çorapin.[/r]',
              say=f"E kur e pyet {Nd}, ku je?, thotë, po vij pesë minuta. Ende po e kërkon çorapin.",
              name=N, q="Ku je?", a1="Po vij 5 min.", a2="Edhe 5 min."),
-        dict(kind="flag", title=fill(pun["title"]), caption=fill(pun["caption"]), say=fill(pun["say"])),
+        dict(kind=pun.get("kind", "flag"), title=fill(pun["title"]), caption=fill(pun["caption"]), say=fill(pun["say"])),
     ]
     for s in scenes:
         s["name"] = N
