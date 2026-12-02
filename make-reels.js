@@ -18,48 +18,106 @@ const { execFileSync } = require("node:child_process");
 // ---- The reels: edit narration, scenes, speed (story) and shoutSpeed (HUSS) here ----
 const REELS = [
   {
-    "id": "day1-the-big-shot",
+    "id": "unknown1-the-call",
     "style": "cartoon",
     "title": "Part 1",
-    "speed": 1.1,
-    "shoutSpeed": 2.0,
-    "shoutPitch": 1.2,
+    "speed": 0.95,
+    "whisper": true,
+    "narration": "Nobody believes what happened last week. I was walking home late, and the street was empty... except for a stranger in a black hood, under a broken light. He did not move. He just stared. As I passed him, he whispered two words... Huss... huss... I walked faster, feeling him behind me. My hands were shaking. I went home, closed the curtains and turned off the lights... Then my phone rang... I just froze, staring at the screen. It was an unknown number. I slowly answered... and heard the same two words... Huss... huss... That's when I finally knew... there was no escaping it.",
     "scenes": [
       {
-        "label": "THE COURT",
-        "kind": "court",
-        "emoji": "🏀",
-        "balls": true
-      },
-      {
-        "label": "BAKERY",
-        "kind": "bakery",
-        "labelColor": "#8a4b1f",
-        "main": 5
-      },
-      {
-        "label": "THE STREET",
+        "label": "THE WALK",
         "kind": "street",
+        "walk": false,
+        "dark": true,
         "sky": [
-          "#5bbcff",
-          "#e3f4ff"
+          "#05071a",
+          "#1b1f4a"
         ],
-        "ground": "#9aa3ad",
-        "car": true,
-        "balls": true
+        "ground": "#12141c",
+        "emoji": "💡",
+        "labelColor": "#c9d4ff",
+        "labelStroke": "#05071a",
+        "cast": [
+          {
+            "o": 2,
+            "skin": 3
+          },
+          {
+            "o": 8,
+            "skin": 5,
+            "slot": 1
+          }
+        ]
       },
       {
-        "label": "FINAL SHOT",
-        "kind": "court",
-        "emoji": "🏆",
-        "balls": true,
+        "label": "STRANGER",
+        "kind": "street",
+        "walk": false,
+        "dark": true,
         "sky": [
-          "#ffb26b",
-          "#ffe1b0"
+          "#05071a",
+          "#2a1b4a"
+        ],
+        "ground": "#12141c",
+        "emoji": "👁️",
+        "labelColor": "#e0c8ff",
+        "labelStroke": "#05071a",
+        "cast": [
+          {
+            "o": 8,
+            "skin": 5,
+            "slot": 0
+          },
+          {
+            "o": 2,
+            "skin": 3,
+            "slot": 2
+          }
+        ]
+      },
+      {
+        "label": "HOME",
+        "kind": "room",
+        "sky": [
+          "#07070f",
+          "#1a1530"
+        ],
+        "ground": "#14141f",
+        "emoji": "🌑",
+        "labelColor": "#c9d4ff",
+        "labelStroke": "#07070f",
+        "cast": [
+          {
+            "o": 2,
+            "skin": 3
+          }
+        ]
+      },
+      {
+        "label": "CALLING",
+        "kind": "room",
+        "sky": [
+          "#0a0614",
+          "#2a0f3a"
+        ],
+        "ground": "#14141f",
+        "emoji": "📱",
+        "labelColor": "#ff6b6b",
+        "labelStroke": "#0a0614",
+        "cast": [
+          {
+            "o": 2,
+            "skin": 3
+          },
+          {
+            "o": 8,
+            "skin": 5,
+            "slot": 1
+          }
         ]
       }
-    ],
-    "narration": "Saturday morning at the basketball court, and the whole town came to watch. Max stepped up for the final shot, and the crowd shouted HUSS! HUSS! HUSS! Max took a deep breath, jumped, and threw the ball way too hard. It flew over the fence and out of sight. Meanwhile, at the bakery, the baker was pulling out fresh bread when the basketball crashed through the window and landed right in the dough. The baker looked at the ball. He looked at the dough. Then he screamed HUSS! HUSS! HUSS! Max ran in and said, sorry, I'll pay for it. The baker chased him out onto the street, holding a baguette like a sword. A car came speeding down the road. Everybody froze. The driver slammed the brakes, rolled down the window, and shouted HUSS! HUSS! HUSS! The car stopped one inch from Max. Back at the court, Max walked in covered in flour, holding a fresh loaf. He threw it, and it went straight through the hoop. The whole town shouted HUSS! HUSS! HUSS! Follow for part two."
+    ]
   }
 ];
 
@@ -120,6 +178,8 @@ const sceneDefs = (Array.isArray(reel.scenes) && reel.scenes.length ? reel.scene
   balls: Boolean(s.balls),
   walk: s.kind === "street" && s.walk !== false,
   main: typeof s.main === "number" ? s.main : -1,
+  cast: Array.isArray(s.cast) ? s.cast : null,
+  dark: Boolean(s.dark),
   sky: s.sky || ["#6ec6ff", "#d6f1ff"],
   ground: s.ground || "#4f5560",
   emoji: s.emoji || "",
@@ -138,7 +198,7 @@ const scenes = sceneDefs.map((s, k) => {
   };
 });
 
-const data = JSON.stringify({ duration, caps, scenes, shouts, title: reel.title || "" });
+const data = JSON.stringify({ duration, caps, scenes, shouts, title: reel.title || "", whisper: Boolean(reel.whisper) });
 
 const html = `<!DOCTYPE html>
 <html>
@@ -212,9 +272,17 @@ const html = `<!DOCTYPE html>
     { style: "stripe", c1: "#ff3d81", c2: "#2b2b3a", hair: "#e9c46a", pants: "#2f2f45", glasses: true },
     { style: "jacket", c1: "#f2f2f7", c2: "#8a2be2", hair: "#1b1b1b", pants: "#3b2f5a", sleeve: true, hat: "chef" },
     { style: "tee", c1: "#3d7bff", c2: "#ffffff", hair: "#6b3b1b", pants: "#222b45", pack: "#d4572a" },
-    { style: "hoodie", c1: "#2ecc71", c2: "#145a32", hair: "#d9a441", pants: "#1f2a36", sleeve: true, hat: "cap" }
+    { style: "hoodie", c1: "#2ecc71", c2: "#145a32", hair: "#d9a441", pants: "#1f2a36", sleeve: true, hat: "cap" },
+    { style: "hoodie", c1: "#0a0a10", c2: "#17171f", hair: "#0a0a10", pants: "#0a0a10", sleeve: true }
   ];
-  var SKINS = ["#f2c9a0", "#c68a5b", "#8d5a3b", "#ffd9b3", "#e8b48a"];
+  var SKINS = ["#f2c9a0", "#c68a5b", "#8d5a3b", "#ffd9b3", "#e8b48a", "#dcd8ea"];
+  // Fixed positions for scenes that list their own cast.
+  var SLOTS = [
+    { left: 390, scale: 1.2, bottom: 1740, phase: 0 },
+    { left: 640, scale: 0.78, bottom: 1560, phase: 120 },
+    { left: 30, scale: 0.78, bottom: 1560, phase: 240 },
+    { left: 782, scale: 0.88, bottom: 1530, phase: 300 }
+  ];
 
   function box(parent, css) {
     var d = document.createElement("div");
@@ -300,17 +368,36 @@ const html = `<!DOCTYPE html>
     av.el.style.transformOrigin = "50% 100%";
     av.el.style.transform = "scale(" + scale + ")";
     var wrap = box(parent, "position:absolute;left:0;top:0;width:1080px;height:1920px;");
-    var inner = box(wrap, "position:absolute;left:0;top:0;width:1080px;height:1920px;");
+    var pace = box(wrap, "position:absolute;left:0;top:0;width:1080px;height:1920px;");
+    var inner = box(pace, "position:absolute;left:0;top:0;width:1080px;height:1920px;");
     inner.appendChild(av.el);
-    loop(wrap, [{ transform: "translateY(0px)" }, { transform: "translateY(-26px)" }, { transform: "translateY(0px)" }], 560, phase);
+    // Pacing: each character walks back and forth on the spot instead of standing still.
+    var vis = left + 150 * (1 - scale), vw = 300 * scale;
+    var dx = Math.round(95 - scale * 40);
+    var dxL = Math.min(dx, Math.max(0, vis - 8)), dxR = Math.min(dx, Math.max(0, 1080 - (vis + vw) - 8));
+    var dir = (Math.round(phase / 40) % 2) ? -1 : 1;
+    if (dir < 0) { var tmp = dxL; dxL = dxR; dxR = tmp; }
+    pace.animate([{ transform: "translateX(0px)" }, { transform: "translateX(" + dxR + "px)" }, { transform: "translateX(0px)" },
+                  { transform: "translateX(" + (-dxL) + "px)" }, { transform: "translateX(0px)" }],
+      { duration: 4400, delay: -(phase * 9), iterations: Math.ceil(total / 4400) + 1, fill: "both", easing: "ease-in-out" });
+    loop(av.legL, [{ transform: "rotate(-24deg)" }, { transform: "rotate(24deg)" }, { transform: "rotate(-24deg)" }], 640, phase);
+    loop(av.legR, [{ transform: "rotate(24deg)" }, { transform: "rotate(-24deg)" }, { transform: "rotate(24deg)" }], 640, phase);
+    loop(av.el, [{ transform: "scale(" + scale + ") rotate(-2.5deg)" }, { transform: "scale(" + scale + ") rotate(2.5deg)" }, { transform: "scale(" + scale + ") rotate(-2.5deg)" }], 1280, phase);
+    loop(wrap, [{ transform: "translateY(0px)" }, { transform: "translateY(-16px)" }, { transform: "translateY(0px)" }], 320, phase);
     loop(av.armL, [{ transform: "rotate(10deg)" }, { transform: "rotate(-35deg)" }, { transform: "rotate(10deg)" }], 560, phase);
     loop(av.armR, [{ transform: "rotate(-10deg)" }, { transform: "rotate(35deg)" }, { transform: "rotate(-10deg)" }], 560, phase);
     loop(av.mouth, [{ transform: "scaleY(1)" }, { transform: "scaleY(0.3)" }, { transform: "scaleY(1)" }], 240, phase);
     // Shouting: jump, wide open mouth, angry eyebrows on every HUSS.
-    shout(inner, "transform", "translateY(0px) scale(1)", "translateY(-46px) scale(1.07)");
-    shout(av.mouthBox, "transform", "scale(1, 1)", "scale(1.5, 2.3)");
-    shout(av.browL, "opacity", "0", "1");
-    shout(av.browR, "opacity", "0", "1");
+    if (D.whisper) {
+      // whispered HUSS: no big jump, lips pucker slightly, eyes narrow
+      shout(inner, "transform", "translateY(0px) scale(1)", "translateY(-8px) scale(1.02)");
+      shout(av.mouthBox, "transform", "scale(1, 1)", "scale(0.7, 1.5)");
+    } else {
+      shout(inner, "transform", "translateY(0px) scale(1)", "translateY(-46px) scale(1.07)");
+      shout(av.mouthBox, "transform", "scale(1, 1)", "scale(1.5, 2.3)");
+      shout(av.browL, "opacity", "0", "1");
+      shout(av.browR, "opacity", "0", "1");
+    }
   }
 
   function skyline(sc, k) {
@@ -674,14 +761,23 @@ const html = `<!DOCTYPE html>
     } else {
       var sky = box(sc, "left:0;top:0;width:1080px;height:1480px;background:linear-gradient(180deg," + s.sky[0] + "," + s.sky[1] + ");");
       sky.className = "abs";
-      var c1 = box(sc, "left:90px;top:520px;"); c1.className = "cloud";
-      var c2 = box(sc, "left:700px;top:300px;"); c2.className = "cloud";
-      loop(c1, [{ transform: "translateX(0px)" }, { transform: "translateX(90px)" }], 6000, 0);
-      loop(c2, [{ transform: "translateX(0px)" }, { transform: "translateX(-90px)" }], 7000, 0);
+      if (!s.dark) {
+        var c1 = box(sc, "left:90px;top:520px;"); c1.className = "cloud";
+        var c2 = box(sc, "left:700px;top:300px;"); c2.className = "cloud";
+        loop(c1, [{ transform: "translateX(0px)" }, { transform: "translateX(90px)" }], 6000, 0);
+        loop(c2, [{ transform: "translateX(0px)" }, { transform: "translateX(-90px)" }], 7000, 0);
+      } else {
+        var mn = box(sc, "left:760px;top:260px;width:150px;height:150px;border-radius:50%;background:#f4f1d0;box-shadow:0 0 90px 30px rgba(244,241,208,.35);");
+        mn.className = "abs";
+      }
       var top = s.kind === "street" ? 1000 : 1480;
       var g = box(sc, "left:0;top:" + top + "px;width:1080px;height:" + (1920 - top) + "px;background:" + s.ground + ";");
       g.className = "abs";
-      if (s.kind === "street") { skyline(sc, k); houses(sc, k); road(sc); }
+      if (s.kind === "street") {
+        skyline(sc, k); houses(sc, k);
+        if (s.dark) { var dk = box(sc, "left:0;top:560px;width:1080px;height:440px;background:linear-gradient(180deg,rgba(5,7,26,.55),rgba(5,7,26,.82));"); dk.className = "abs"; }
+        road(sc);
+      }
     }
 
     if (s.label) {
@@ -698,6 +794,14 @@ const html = `<!DOCTYPE html>
     var n = OUTFITS.length;
     if (s.walk) {
       addWalkers(sc, s, k);
+    } else if (s.cast) {
+      // draw back-to-front so the biggest (front) character is on top
+      var order = s.cast.map(function (c, i) { return { c: c, i: i, slot: SLOTS[c.slot != null ? c.slot : i] || SLOTS[0] }; });
+      order.sort(function (a, b) { return a.slot.bottom - b.slot.bottom; });
+      order.forEach(function (e) {
+        var sk = SKINS[(e.c.skin != null ? e.c.skin : 0) % SKINS.length];
+        place(sc, avatar(OUTFITS[e.c.o % OUTFITS.length], sk), e.slot.left, e.slot.scale, e.slot.bottom, e.slot.phase);
+      });
     } else {
       // back row (crowd), sides, then the main character in front (all a bit smaller)
       place(sc, avatar(OUTFITS[(k + 5) % n], SKINS[(k + 3) % SKINS.length]), 250, 0.62, 1480, 200);
@@ -759,11 +863,12 @@ console.log(`Built ${path.join(dir, "index.html")} (${duration}s, ${scenes.lengt
 }
 
 // ---- Audio: narrator voice + a different, faster voice for every HUSS HUSS HUSS ----
-const NARRATOR = process.env.VOICE || "af_heart";
+const NARRATOR = process.env.VOICE || "am_michael";
 // The shout uses the narrator voice pitched UP and sped up by default (the reference clip's shout
 // is high, around 240 Hz, and very fast). Set SHOUT_VOICE to use a different voice for it.
 const SHOUT_VOICE = process.env.SHOUT_VOICE || NARRATOR;
-const SHOUT_PITCH = Number(process.env.SHOUT_PITCH || 1.2);
+const SHOUT_PITCH = Number(process.env.SHOUT_PITCH || 1.0);
+const SHOUT_SPEED = Number(process.env.SHOUT_SPEED || 0);
 
 function run(cmd, args, cwd) {
   execFileSync(cmd, args, { cwd, stdio: "inherit" });
@@ -801,8 +906,8 @@ function makeSegmentAudio(seg, i, reel, dir) {
   const raw = "assets/seg" + i + "_raw.wav";
   const out = "assets/seg" + i + ".wav";
   fs.writeFileSync(path.join(dir, "seg.txt"), seg.words.join(" ") + "\n");
-  const speed = seg.shout ? Number(reel.shoutSpeed || 2.0) : Number(reel.speed || 1.1);
-  let pitch = seg.shout ? Number(reel.shoutPitch || SHOUT_PITCH) : 1;
+  const speed = seg.shout ? Number(SHOUT_SPEED || reel.shoutSpeed || (reel.whisper ? 0.8 : 1.0)) : Number(reel.speed || 1.1);
+  let pitch = seg.shout ? Number(process.env.SHOUT_PITCH || reel.shoutPitch || SHOUT_PITCH) : 1;
   let voice = seg.shout ? SHOUT_VOICE : NARRATOR;
 
   try {
@@ -820,8 +925,17 @@ function makeSegmentAudio(seg, i, reel, dir) {
     filter = "asetrate=" + Math.round(sr * pitch) + ",aresample=" + Math.round(sr) + "," + filter;
   }
   filter += "," + atempoChain(speed / pitch);
-  if (seg.shout) filter += ",volume=1.35,alimiter=limit=0.95";   // punchier shout
-  filter += ",apad=pad_dur=0.04";
+  if (seg.shout && reel.whisper) {
+    // whispered, breathy HUSS: soft, airy, with a pause before it and a little echo
+    filter += ",highpass=f=220,equalizer=f=250:t=q:w=1:g=-6,equalizer=f=5000:t=q:w=1:g=10,volume=0.95,aecho=0.8:0.7:70:0.28,alimiter=limit=0.95,adelay=300|300";
+  } else if (seg.shout) {
+    // breathy, slightly whispered HUSS: a short dramatic pause before it, extra air (high-frequency boost)
+    filter += ",highpass=f=110,equalizer=f=6500:t=q:w=1:g=7,equalizer=f=2800:t=q:w=1:g=3,volume=1.3,alimiter=limit=0.95,adelay=180|180";
+  } else {
+    // warm, deep, close-miked "cinematic" narration: low-end warmth, gentle compression, tiny room
+    filter += ",equalizer=f=140:t=q:w=1:g=4,acompressor=threshold=-20dB:ratio=3:attack=5:release=120,aecho=0.8:0.6:35:0.12";
+  }
+  filter += ",apad=pad_dur=0.06";
   run("ffmpeg", ["-v", "error", "-y", "-i", raw, "-af", filter, "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", out], dir);
   return out;
 }
