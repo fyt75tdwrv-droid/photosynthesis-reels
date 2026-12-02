@@ -863,10 +863,11 @@ console.log(`Built ${path.join(dir, "index.html")} (${duration}s, ${scenes.lengt
 }
 
 // ---- Audio: narrator voice + a different, faster voice for every HUSS HUSS HUSS ----
-const NARRATOR = process.env.VOICE || "am_michael";
+let NARRATOR = process.env.VOICE || "am_michael";
 // The shout uses the narrator voice pitched UP and sped up by default (the reference clip's shout
 // is high, around 240 Hz, and very fast). Set SHOUT_VOICE to use a different voice for it.
 const SHOUT_VOICE = process.env.SHOUT_VOICE || NARRATOR;
+const FALLBACK_VOICES = ["am_adam", "bm_george", "af_heart"];
 const SHOUT_PITCH = Number(process.env.SHOUT_PITCH || 1.0);
 const SHOUT_SPEED = Number(process.env.SHOUT_SPEED || 0);
 
@@ -910,14 +911,20 @@ function makeSegmentAudio(seg, i, reel, dir) {
   let pitch = seg.shout ? Number(process.env.SHOUT_PITCH || reel.shoutPitch || SHOUT_PITCH) : 1;
   let voice = seg.shout ? SHOUT_VOICE : NARRATOR;
 
-  try {
-    run("npx", ["hyperframes", "tts", "seg.txt", "--voice", voice, "--output", raw], dir);
-  } catch (e) {
-    if (voice === NARRATOR) throw e;
-    console.log("Shout voice '" + voice + "' failed; using the narrator voice instead.");
-    voice = NARRATOR;
-    run("npx", ["hyperframes", "tts", "seg.txt", "--voice", voice, "--output", raw], dir);
+  // Try the wanted voice; if this Kokoro build does not know it, fall back (and remember what worked).
+  const tryList = [voice, ...(seg.shout ? [NARRATOR] : []), ...FALLBACK_VOICES].filter((v, k, a) => v && a.indexOf(v) === k);
+  let ok = false;
+  for (const v of tryList) {
+    try {
+      run("npx", ["hyperframes", "tts", "seg.txt", "--voice", v, "--output", raw], dir);
+      if (v !== voice) console.log("Voice '" + voice + "' did not work; using '" + v + "' instead.");
+      if (!seg.shout && v !== NARRATOR) NARRATOR = v;
+      voice = v; ok = true; break;
+    } catch (e) {
+      console.log("Voice '" + v + "' failed.");
+    }
   }
+  if (!ok) throw new Error("No voice worked. Try: VOICE=af_heart node make-reels.js");
 
   let filter = TRIM;
   if (pitch !== 1) {
