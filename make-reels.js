@@ -23,7 +23,7 @@ const REELS = [
     "title": "Part 1",
     "speed": 0.95,
     "whisper": true,
-    "narration": "Nobody believes what happened last week. I was walking home late, and the street was empty... except for a stranger in a black hood, under a broken light. He did not move. He just stared. As I passed him, he whispered two words... Huss... huss... I walked faster, feeling him behind me. My hands were shaking. I went home, closed the curtains and turned off the lights... Then my phone rang... I just froze, staring at the screen. It was an unknown number. I slowly answered... and heard the same two words... Huss... huss... That's when I finally knew... there was no escaping it.",
+    "narration": "Nobody believes what happened last week. I was walking home late, and the street was empty... except for a stranger in a black hood, under a broken light. He did not move. He just stared. As I passed him, he whispered a strange word... Huss... huss... huss... I walked faster, feeling him behind me. My hands were shaking. I went home, closed the curtains and turned off the lights... Then my phone rang... I just froze, staring at the screen. It was an unknown number. I slowly answered... and heard the same word... Huss... huss... huss... That's when I finally knew... there was no escaping it.",
     "scenes": [
       {
         "label": "THE WALK",
@@ -41,12 +41,14 @@ const REELS = [
         "cast": [
           {
             "o": 2,
-            "skin": 3
+            "skin": 3,
+            "talk": true
           },
           {
             "o": 8,
             "skin": 5,
-            "slot": 1
+            "slot": 1,
+            "talk": false
           }
         ]
       },
@@ -67,12 +69,14 @@ const REELS = [
           {
             "o": 8,
             "skin": 5,
-            "slot": 0
+            "slot": 0,
+            "talk": false
           },
           {
             "o": 2,
             "skin": 3,
-            "slot": 2
+            "slot": 2,
+            "talk": true
           }
         ]
       },
@@ -90,7 +94,8 @@ const REELS = [
         "cast": [
           {
             "o": 2,
-            "skin": 3
+            "skin": 3,
+            "talk": true
           }
         ]
       },
@@ -108,12 +113,14 @@ const REELS = [
         "cast": [
           {
             "o": 2,
-            "skin": 3
+            "skin": 3,
+            "talk": true
           },
           {
             "o": 8,
             "skin": 5,
-            "slot": 1
+            "slot": 1,
+            "talk": false
           }
         ]
       }
@@ -198,7 +205,15 @@ const scenes = sceneDefs.map((s, k) => {
   };
 });
 
-const data = JSON.stringify({ duration, caps, scenes, shouts, title: reel.title || "", whisper: Boolean(reel.whisper) });
+// Mouth windows while the narrator talks: one short open window per spoken word.
+const talk = words.map((w, i) => {
+  const next = words[i + 1];
+  let end = Math.max(w.start + 0.08, w.end - 0.03);
+  if (next) end = Math.min(end, Math.max(w.start + 0.08, next.start - 0.03));
+  return { start: w.start, end };
+});
+
+const data = JSON.stringify({ duration, caps, scenes, shouts, talk, title: reel.title || "", whisper: Boolean(reel.whisper) });
 
 const html = `<!DOCTYPE html>
 <html>
@@ -239,12 +254,12 @@ const html = `<!DOCTYPE html>
   }
 
   // Keyframes that sit at "base" and switch to "hot" during every shout window.
-  function shoutTimeline(prop, base, hot) {
+  function shoutTimeline(prop, base, hot, wins) {
     var fr = [], last = 0;
     function push(off, v) { var f = { offset: off }; f[prop] = v; fr.push(f); }
     push(0, base);
-    D.shouts.forEach(function (w) {
-      var ramp = 0.04 / D.duration;
+    (wins || D.shouts).forEach(function (w) {
+      var ramp = 0.03 / D.duration;
       var s = Math.max(last, at(w.start) - ramp);
       var s2 = Math.max(s, at(w.start));
       var e = Math.max(s2, at(w.end));
@@ -258,6 +273,15 @@ const html = `<!DOCTYPE html>
   function shout(el, prop, base, hot) {
     if (!D.shouts.length) return;
     el.animate(shoutTimeline(prop, base, hot), { duration: total, fill: "both", easing: "linear" });
+  }
+  // Mouth: closed by default (thin line); opens only while this character is talking (talk=true: every
+  // spoken word) or while a HUSS is shouted.
+  var MOUTH_CLOSED = "scaleY(0.1)", MOUTH_OPEN = "scaleY(1)";
+  function mouthAnim(av, talking) {
+    var wins = talking ? D.talk : D.shouts;
+    av.mouth.style.transform = MOUTH_CLOSED;
+    if (!wins.length) return;
+    av.mouth.animate(shoutTimeline("transform", MOUTH_CLOSED, MOUTH_OPEN, wins), { duration: total, fill: "both", easing: "linear" });
   }
 
   document.getElementById("tag").textContent = D.title;
@@ -362,7 +386,7 @@ const html = `<!DOCTYPE html>
     return { el: a, armL: armL, armR: armR, legL: legL, legR: legR, mouth: mouth, mouthBox: mouthBox, browL: browL, browR: browR };
   }
 
-  function place(parent, av, left, scale, bottom, phase) {
+  function place(parent, av, left, scale, bottom, phase, talking) {
     av.el.style.left = left + "px";
     av.el.style.top = (bottom - 560) + "px";
     av.el.style.transformOrigin = "50% 100%";
@@ -386,7 +410,7 @@ const html = `<!DOCTYPE html>
     loop(wrap, [{ transform: "translateY(0px)" }, { transform: "translateY(-16px)" }, { transform: "translateY(0px)" }], 320, phase);
     loop(av.armL, [{ transform: "rotate(10deg)" }, { transform: "rotate(-35deg)" }, { transform: "rotate(10deg)" }], 560, phase);
     loop(av.armR, [{ transform: "rotate(-10deg)" }, { transform: "rotate(35deg)" }, { transform: "rotate(-10deg)" }], 560, phase);
-    loop(av.mouth, [{ transform: "scaleY(1)" }, { transform: "scaleY(0.3)" }, { transform: "scaleY(1)" }], 240, phase);
+    mouthAnim(av, talking);
     // Shouting: jump, wide open mouth, angry eyebrows on every HUSS.
     if (D.whisper) {
       // whispered HUSS: no big jump, lips pucker slightly, eyes narrow
@@ -735,7 +759,7 @@ const html = `<!DOCTYPE html>
         loop(av.armR, [{ transform: "rotate(30deg)" }, { transform: "rotate(-30deg)" }, { transform: "rotate(30deg)" }], step, ph);
         loop(bob, [{ transform: "translateY(0px)" }, { transform: "translateY(-16px)" }, { transform: "translateY(0px)" }], step / 2, ph);
         loop(ball, [{ transform: "translateY(0px)" }, { transform: "translateY(-95px)" }, { transform: "translateY(0px)" }], step / 2, ph);
-        loop(av.mouth, [{ transform: "scaleY(1)" }, { transform: "scaleY(0.3)" }, { transform: "scaleY(1)" }], 260, ph);
+        mouthAnim(av, false);
         shout(jump, "transform", "translateY(0px) scale(1)", "translateY(-34px) scale(1.06)");
         shout(av.mouthBox, "transform", "scale(1, 1)", "scale(1.5, 2.3)");
         shout(av.browL, "opacity", "0", "1");
@@ -800,7 +824,7 @@ const html = `<!DOCTYPE html>
       order.sort(function (a, b) { return a.slot.bottom - b.slot.bottom; });
       order.forEach(function (e) {
         var sk = SKINS[(e.c.skin != null ? e.c.skin : 0) % SKINS.length];
-        place(sc, avatar(OUTFITS[e.c.o % OUTFITS.length], sk), e.slot.left, e.slot.scale, e.slot.bottom, e.slot.phase);
+        place(sc, avatar(OUTFITS[e.c.o % OUTFITS.length], sk), e.slot.left, e.slot.scale, e.slot.bottom, e.slot.phase, !!e.c.talk);
       });
     } else {
       // back row (crowd), sides, then the main character in front (all a bit smaller)
@@ -808,7 +832,7 @@ const html = `<!DOCTYPE html>
       place(sc, avatar(OUTFITS[(k + 6) % n], SKINS[(k + 4) % SKINS.length]), 560, 0.62, 1480, 80);
       place(sc, avatar(OUTFITS[(k + 1) % n], SKINS[(k + 1) % SKINS.length]), 10, 0.88, 1530, 120);
       place(sc, avatar(OUTFITS[(k + 3) % n], SKINS[(k + 2) % SKINS.length]), 782, 0.88, 1530, 300);
-      place(sc, avatar(OUTFITS[s.main >= 0 ? s.main % n : k % n], SKINS[k % SKINS.length]), 390, 1.2, 1740, 0);
+      place(sc, avatar(OUTFITS[s.main >= 0 ? s.main % n : k % n], SKINS[k % SKINS.length]), 390, 1.2, 1740, 0, true);
     }
     if (s.kind === "street" && s.car) addCar(sc, s);
     if (s.balls && !s.walk) {
@@ -907,7 +931,7 @@ function makeSegmentAudio(seg, i, reel, dir) {
   const raw = "assets/seg" + i + "_raw.wav";
   const out = "assets/seg" + i + ".wav";
   fs.writeFileSync(path.join(dir, "seg.txt"), seg.words.join(" ") + "\n");
-  const speed = seg.shout ? Number(SHOUT_SPEED || reel.shoutSpeed || (reel.whisper ? 0.8 : 1.0)) : Number(reel.speed || 1.1);
+  const speed = seg.shout ? Number(SHOUT_SPEED || reel.shoutSpeed || (reel.whisper ? 1.0 : 1.0)) : Number(reel.speed || 1.1);
   let pitch = seg.shout ? Number(process.env.SHOUT_PITCH || reel.shoutPitch || SHOUT_PITCH) : 1;
   let voice = seg.shout ? SHOUT_VOICE : NARRATOR;
 
