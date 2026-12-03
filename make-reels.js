@@ -18,15 +18,15 @@ const { execFileSync } = require("node:child_process");
 // ---- The reels: edit narration, scenes, speed (story) and shoutSpeed (HUSS) here ----
 const REELS = [
   {
-    "id": "unknown1-the-call",
+    "id": "neighbor1-the-knock",
     "style": "cartoon",
     "title": "Part 1",
-    "speed": 0.95,
+    "speed": 1.0,
     "whisper": true,
-    "narration": "Nobody believes what happened last week. I was walking home late, and the street was empty... except for a stranger in a black hood, under a broken light. He did not move. He just stared. As I passed him, he whispered a strange word... Huss... huss... huss... I walked faster, feeling him behind me. My hands were shaking. I went home, closed the curtains and turned off the lights... Then my phone rang... I just froze, staring at the screen. It was an unknown number. I slowly answered... and heard the same word... Huss... huss... huss... That's when I finally knew... there was no escaping it.",
+    "narration": "Last month, a new neighbor moved in next door. I never saw his face, only a black hood and a midnight truck. Every night at three a.m., something knocked on my wall. Three slow knocks. Then silence... and I could never fall asleep again. Last night, I slowly looked through my peephole. He was standing right outside my front door, smiling... and whispering... Huss... huss... huss... This morning I called my landlord. He went pale and said... nobody has lived in that empty house for twenty years. Nobody.",
     "scenes": [
       {
-        "label": "THE WALK",
+        "label": "MOVE-IN",
         "kind": "street",
         "walk": false,
         "dark": true,
@@ -35,7 +35,7 @@ const REELS = [
           "#1b1f4a"
         ],
         "ground": "#12141c",
-        "emoji": "💡",
+        "emoji": "🚚",
         "labelColor": "#c9d4ff",
         "labelStroke": "#05071a",
         "cast": [
@@ -53,42 +53,14 @@ const REELS = [
         ]
       },
       {
-        "label": "STRANGER",
-        "kind": "street",
-        "walk": false,
-        "dark": true,
-        "sky": [
-          "#05071a",
-          "#2a1b4a"
-        ],
-        "ground": "#12141c",
-        "emoji": "👁️",
-        "labelColor": "#e0c8ff",
-        "labelStroke": "#05071a",
-        "cast": [
-          {
-            "o": 8,
-            "skin": 5,
-            "slot": 0,
-            "talk": false
-          },
-          {
-            "o": 2,
-            "skin": 3,
-            "slot": 2,
-            "talk": true
-          }
-        ]
-      },
-      {
-        "label": "HOME",
+        "label": "3 AM",
         "kind": "room",
         "sky": [
           "#07070f",
           "#1a1530"
         ],
         "ground": "#14141f",
-        "emoji": "🌑",
+        "emoji": "🕒",
         "labelColor": "#c9d4ff",
         "labelStroke": "#07070f",
         "cast": [
@@ -100,27 +72,49 @@ const REELS = [
         ]
       },
       {
-        "label": "CALLING",
+        "label": "THE DOOR",
         "kind": "room",
         "sky": [
           "#0a0614",
           "#2a0f3a"
         ],
         "ground": "#14141f",
-        "emoji": "📱",
-        "labelColor": "#ff6b6b",
+        "emoji": "👁️",
+        "labelColor": "#e0c8ff",
         "labelStroke": "#0a0614",
+        "cast": [
+          {
+            "o": 8,
+            "skin": 5,
+            "slot": 0,
+            "talk": false
+          },
+          {
+            "o": 2,
+            "skin": 3,
+            "talk": true,
+            "slot": 2
+          }
+        ]
+      },
+      {
+        "label": "EMPTY",
+        "kind": "street",
+        "walk": false,
+        "dark": true,
+        "sky": [
+          "#05071a",
+          "#2a1b4a"
+        ],
+        "ground": "#12141c",
+        "emoji": "🏚️",
+        "labelColor": "#ff6b6b",
+        "labelStroke": "#05071a",
         "cast": [
           {
             "o": 2,
             "skin": 3,
             "talk": true
-          },
-          {
-            "o": 8,
-            "skin": 5,
-            "slot": 1,
-            "talk": false
           }
         ]
       }
@@ -931,7 +925,7 @@ function makeSegmentAudio(seg, i, reel, dir) {
   const raw = "assets/seg" + i + "_raw.wav";
   const out = "assets/seg" + i + ".wav";
   fs.writeFileSync(path.join(dir, "seg.txt"), seg.words.join(" ") + "\n");
-  const speed = seg.shout ? Number(SHOUT_SPEED || reel.shoutSpeed || (reel.whisper ? 1.0 : 1.0)) : Number(reel.speed || 1.1);
+  const speed = seg.shout ? Number(SHOUT_SPEED || reel.shoutSpeed || (reel.whisper ? 1.15 : 1.0)) : Number(reel.speed || 1.1);
   let pitch = seg.shout ? Number(process.env.SHOUT_PITCH || reel.shoutPitch || SHOUT_PITCH) : 1;
   let voice = seg.shout ? SHOUT_VOICE : NARRATOR;
 
@@ -958,13 +952,13 @@ function makeSegmentAudio(seg, i, reel, dir) {
   filter += "," + atempoChain(speed / pitch);
   if (seg.shout && reel.whisper) {
     // whispered, breathy HUSS: soft, airy, with a pause before it and a little echo
-    filter += ",highpass=f=220,equalizer=f=250:t=q:w=1:g=-6,equalizer=f=5000:t=q:w=1:g=10,volume=0.95,aecho=0.8:0.7:70:0.28,alimiter=limit=0.95,adelay=300|300";
+    filter += ",highpass=f=140,equalizer=f=4500:t=q:w=1:g=4,volume=1.0,aecho=0.8:0.8:45:0.12,alimiter=limit=0.95,adelay=250|250";
   } else if (seg.shout) {
     // breathy, slightly whispered HUSS: a short dramatic pause before it, extra air (high-frequency boost)
     filter += ",highpass=f=110,equalizer=f=6500:t=q:w=1:g=7,equalizer=f=2800:t=q:w=1:g=3,volume=1.3,alimiter=limit=0.95,adelay=180|180";
   } else {
     // warm, deep, close-miked "cinematic" narration: low-end warmth, gentle compression, tiny room
-    filter += ",equalizer=f=140:t=q:w=1:g=4,acompressor=threshold=-20dB:ratio=3:attack=5:release=120,aecho=0.8:0.6:35:0.12";
+    filter += ",equalizer=f=140:t=q:w=1:g=2,acompressor=threshold=-18dB:ratio=2:attack=10:release=200";
   }
   filter += ",apad=pad_dur=0.06";
   run("ffmpeg", ["-v", "error", "-y", "-i", raw, "-af", filter, "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", out], dir);
