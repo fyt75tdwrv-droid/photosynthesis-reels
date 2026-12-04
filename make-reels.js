@@ -18,103 +18,107 @@ const { execFileSync } = require("node:child_process");
 // ---- The reels: edit narration, scenes, speed (story) and shoutSpeed (HUSS) here ----
 const REELS = [
   {
-    "id": "neighbor1-the-knock",
+    "id": "class1-the-test",
     "style": "cartoon",
     "title": "Part 1",
     "speed": 1.0,
-    "whisper": true,
-    "narration": "Last month, a new neighbor moved in next door. I never saw his face, only a black hood and a midnight truck. Every night at three a.m., something knocked on my wall. Three slow knocks. Then silence... and I could never fall asleep again. Last night, I slowly looked through my peephole. He was standing right outside my front door, smiling... and whispering... Huss... huss... huss... This morning I called my landlord. He went pale and said... nobody has lived in that empty house for twenty years. Nobody.",
+    "shoutSpeed": 1.5,
+    "shoutPitch": 1.15,
+    "narration": "Monday morning, our strict teacher announced a surprise math test. The whole class froze. Nobody had studied, not even the smart kid. Then my best friend jumped on his desk and yelled... Huss! Huss! Huss! The teacher blinked. Nobody knew why, but it felt powerful. So the whole class joined in... Huss! Huss! Huss! Desks shook, pencils flew, and the principal ran in to see the chaos. The teacher sighed, laughed, and cancelled the test. Lesson learned... when in doubt, just say Huss! Huss! Huss! Follow for part two.",
     "scenes": [
       {
-        "label": "MOVE-IN",
-        "kind": "street",
-        "walk": false,
-        "dark": true,
+        "label": "MONDAY",
+        "kind": "room",
         "sky": [
-          "#05071a",
-          "#1b1f4a"
+          "#cfe8ff",
+          "#f4fbff"
         ],
-        "ground": "#12141c",
-        "emoji": "🚚",
-        "labelColor": "#c9d4ff",
-        "labelStroke": "#05071a",
+        "ground": "#d9b98a",
+        "emoji": "📝",
+        "labelColor": "#1d3b6b",
+        "labelStroke": "#ffffff",
         "cast": [
           {
-            "o": 2,
-            "skin": 3,
+            "o": 6,
+            "skin": 4,
             "talk": true
           },
           {
-            "o": 8,
-            "skin": 5,
-            "slot": 1,
-            "talk": false
+            "o": 4,
+            "skin": 0,
+            "slot": 1
           }
         ]
       },
       {
-        "label": "3 AM",
+        "label": "THE DESK",
         "kind": "room",
         "sky": [
-          "#07070f",
-          "#1a1530"
+          "#ffd3e0",
+          "#fff0f5"
         ],
-        "ground": "#14141f",
-        "emoji": "🕒",
-        "labelColor": "#c9d4ff",
-        "labelStroke": "#07070f",
+        "ground": "#d9b98a",
+        "emoji": "🪑",
+        "labelColor": "#8a1f4f",
+        "labelStroke": "#ffffff",
         "cast": [
           {
-            "o": 2,
-            "skin": 3,
-            "talk": true
-          }
-        ]
-      },
-      {
-        "label": "THE DOOR",
-        "kind": "room",
-        "sky": [
-          "#0a0614",
-          "#2a0f3a"
-        ],
-        "ground": "#14141f",
-        "emoji": "👁️",
-        "labelColor": "#e0c8ff",
-        "labelStroke": "#0a0614",
-        "cast": [
-          {
-            "o": 8,
-            "skin": 5,
-            "slot": 0,
-            "talk": false
+            "o": 3,
+            "skin": 1,
+            "slot": 0
           },
           {
-            "o": 2,
-            "skin": 3,
+            "o": 6,
+            "skin": 4,
             "talk": true,
             "slot": 2
+          },
+          {
+            "o": 4,
+            "skin": 0,
+            "slot": 1
           }
         ]
       },
       {
-        "label": "EMPTY",
-        "kind": "street",
-        "walk": false,
-        "dark": true,
+        "label": "CHAOS",
+        "kind": "room",
         "sky": [
-          "#05071a",
-          "#2a1b4a"
+          "#ffe29a",
+          "#fff3d0"
         ],
-        "ground": "#12141c",
-        "emoji": "🏚️",
-        "labelColor": "#ff6b6b",
-        "labelStroke": "#05071a",
+        "ground": "#d9b98a",
+        "emoji": "✏️",
+        "labelColor": "#8a4b1f",
+        "labelStroke": "#ffffff",
+        "main": 6
+      },
+      {
+        "label": "NO TEST",
+        "kind": "room",
+        "sky": [
+          "#c8f7d0",
+          "#f1fff3"
+        ],
+        "ground": "#d9b98a",
+        "emoji": "🎉",
+        "labelColor": "#1f6f3a",
+        "labelStroke": "#ffffff",
         "cast": [
           {
-            "o": 2,
-            "skin": 3,
+            "o": 6,
+            "skin": 4,
             "talk": true
+          },
+          {
+            "o": 4,
+            "skin": 0,
+            "slot": 1
+          },
+          {
+            "o": 3,
+            "skin": 1,
+            "slot": 2
           }
         ]
       }
