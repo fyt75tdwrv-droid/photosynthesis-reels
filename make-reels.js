@@ -18,109 +18,114 @@ const { execFileSync } = require("node:child_process");
 // ---- The reels: edit narration, scenes, speed (story) and shoutSpeed (HUSS) here ----
 const REELS = [
   {
-    "id": "class1-the-test",
+    "id": "cap1-the-runaway-cap",
     "style": "cartoon",
     "title": "Part 1",
     "speed": 1.0,
-    "shoutSpeed": 1.5,
+    "shoutSpeed": 1.8,
     "shoutPitch": 1.15,
-    "narration": "Monday morning, our strict teacher announced a surprise math test. The whole class froze. Nobody had studied, not even the smart kid. Then my best friend jumped on his desk and yelled... Huss! Huss! Huss! The teacher blinked. Nobody knew why, but it felt powerful. So the whole class joined in... Huss! Huss! Huss! Desks shook, pencils flew, and the principal ran in to see the chaos. The teacher sighed, laughed, and cancelled the test. Lesson learned... when in doubt, just say Huss! Huss! Huss! Follow for part two.",
+    "narration": "Max was having a picnic in the meadow when a gust of wind stole his lucky cap. He yelled... Huss! Huss! Huss! He chased it into the dark forest, jumping over logs, dodging squirrels, and tripping over every single root, every single time. Ouch. At the lake, the cap landed on a duck. The duck swam away like a tiny pirate, and Max could only watch. Then a bus carried it into the city. Max sprinted down the street, screaming loudly... Huss! Huss! Huss! The whole town stared. The cap flew into the bakery and landed on a cake. The baker looked at Max, then at the cap, and gasped. Finally, at the huge stadium, the cap dropped into his hands. The crowd roared... Huss! Huss! Huss! Follow for part two.",
     "scenes": [
       {
-        "label": "MONDAY",
-        "kind": "room",
-        "sky": [
-          "#cfe8ff",
-          "#f4fbff"
-        ],
-        "ground": "#d9b98a",
-        "emoji": "📝",
-        "labelColor": "#1d3b6b",
-        "labelStroke": "#ffffff",
+        "label": "THE PICNIC",
+        "kind": "nature",
+        "nature": "meadow",
+        "emoji": "🧢",
+        "labelColor": "#ffffff",
+        "labelStroke": "#1d5a2a",
         "cast": [
           {
-            "o": 6,
-            "skin": 4,
+            "o": 7,
+            "skin": 3,
             "talk": true
           },
           {
-            "o": 4,
-            "skin": 0,
-            "slot": 1
-          }
-        ]
-      },
-      {
-        "label": "THE DESK",
-        "kind": "room",
-        "sky": [
-          "#ffd3e0",
-          "#fff0f5"
-        ],
-        "ground": "#d9b98a",
-        "emoji": "🪑",
-        "labelColor": "#8a1f4f",
-        "labelStroke": "#ffffff",
-        "cast": [
-          {
             "o": 3,
             "skin": 1,
-            "slot": 0
-          },
-          {
-            "o": 6,
-            "skin": 4,
-            "talk": true,
-            "slot": 2
-          },
-          {
-            "o": 4,
-            "skin": 0,
-            "slot": 1
+            "slot": 1,
+            "talk": false
           }
         ]
       },
       {
-        "label": "CHAOS",
-        "kind": "room",
+        "label": "THE FOREST",
+        "kind": "nature",
+        "nature": "forest",
+        "emoji": "🐿️",
+        "labelColor": "#ffffff",
+        "labelStroke": "#12351a",
+        "cast": [
+          {
+            "o": 7,
+            "skin": 3,
+            "talk": true
+          }
+        ]
+      },
+      {
+        "label": "THE LAKE",
+        "kind": "nature",
+        "nature": "lake",
+        "emoji": "🦆",
+        "labelColor": "#ffffff",
+        "labelStroke": "#1d4a7a",
+        "cast": [
+          {
+            "o": 7,
+            "skin": 3,
+            "talk": true
+          }
+        ]
+      },
+      {
+        "label": "THE CITY",
+        "kind": "street",
+        "walk": false,
+        "car": true,
         "sky": [
-          "#ffe29a",
-          "#fff3d0"
+          "#5bbcff",
+          "#e3f4ff"
         ],
-        "ground": "#d9b98a",
-        "emoji": "✏️",
+        "ground": "#9aa3ad",
+        "emoji": "🚌",
+        "labelColor": "#ffffff",
+        "labelStroke": "#1d3b6b",
+        "cast": [
+          {
+            "o": 7,
+            "skin": 3,
+            "talk": true
+          }
+        ]
+      },
+      {
+        "label": "THE BAKERY",
+        "kind": "bakery",
+        "emoji": "🎂",
         "labelColor": "#8a4b1f",
-        "labelStroke": "#ffffff",
-        "main": 6
-      },
-      {
-        "label": "NO TEST",
-        "kind": "room",
-        "sky": [
-          "#c8f7d0",
-          "#f1fff3"
-        ],
-        "ground": "#d9b98a",
-        "emoji": "🎉",
-        "labelColor": "#1f6f3a",
-        "labelStroke": "#ffffff",
         "cast": [
           {
-            "o": 6,
-            "skin": 4,
+            "o": 7,
+            "skin": 3,
             "talk": true
           },
           {
-            "o": 4,
+            "o": 5,
             "skin": 0,
-            "slot": 1
-          },
-          {
-            "o": 3,
-            "skin": 1,
-            "slot": 2
+            "slot": 1,
+            "talk": false
           }
         ]
+      },
+      {
+        "label": "THE STADIUM",
+        "kind": "court",
+        "emoji": "🏆",
+        "sky": [
+          "#ffb26b",
+          "#ffe1b0"
+        ],
+        "main": 7
       }
     ]
   }
