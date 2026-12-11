@@ -18,21 +18,22 @@ const { execFileSync } = require("node:child_process");
 // ---- The reels: edit narration, scenes, speed (story) and shoutSpeed (HUSS) here ----
 const REELS = [
   {
-    "id": "cap1-the-runaway-cap",
+    "id": "cap2-the-thief",
     "style": "cartoon",
-    "title": "Part 1",
+    "title": "Part 2",
     "speed": 1.0,
     "shoutSpeed": 1.8,
     "shoutPitch": 1.15,
-    "narration": "Max was having a picnic in the meadow when a gust of wind stole his lucky cap. He yelled... Huss! Huss! Huss! He chased it into the dark forest, jumping over logs, dodging squirrels, and tripping over every single root, every single time. Ouch. At the lake, the cap landed on a duck. The duck swam away like a tiny pirate, and Max could only watch. Then a bus carried it into the city. Max sprinted down the street, screaming loudly... Huss! Huss! Huss! The whole town stared. The cap flew into the bakery and landed on a cake. The baker looked at Max, then at the cap, and gasped. Finally, at the huge stadium, the cap dropped into his hands. The crowd roared... Huss! Huss! Huss! Follow for part two.",
+    "narration": "Part two. Max was celebrating at the stadium when a kid in black stole his lucky cap. Max screamed... Huss! Huss! Huss! The thief dashed through the city, hopping over cars and knocking over fruit stands. Max chased him, slipping on every banana peel. Then he climbed the tall mountain, laughing the whole way. Max followed, panting, with a sandwich in one hand and no plan. Night fell. Under the bright moon, the thief finally stopped and sat down. Max tiptoed closer... Huss! Huss! Huss! The thief froze. Thick fog covered the hill. Out of the mist, the thief held out the cap and said... I only wanted your help. Inside the cap was a golden map. It led straight to the school. Max grinned... Huss! Huss! Huss! Follow for part three.",
     "scenes": [
       {
-        "label": "THE PICNIC",
-        "kind": "nature",
-        "nature": "meadow",
+        "label": "THE STADIUM",
+        "kind": "court",
         "emoji": "🧢",
-        "labelColor": "#ffffff",
-        "labelStroke": "#1d5a2a",
+        "sky": [
+          "#ffb26b",
+          "#ffe1b0"
+        ],
         "cast": [
           {
             "o": 7,
@@ -40,40 +41,10 @@ const REELS = [
             "talk": true
           },
           {
-            "o": 3,
-            "skin": 1,
+            "o": 8,
+            "skin": 5,
             "slot": 1,
             "talk": false
-          }
-        ]
-      },
-      {
-        "label": "THE FOREST",
-        "kind": "nature",
-        "nature": "forest",
-        "emoji": "🐿️",
-        "labelColor": "#ffffff",
-        "labelStroke": "#12351a",
-        "cast": [
-          {
-            "o": 7,
-            "skin": 3,
-            "talk": true
-          }
-        ]
-      },
-      {
-        "label": "THE LAKE",
-        "kind": "nature",
-        "nature": "lake",
-        "emoji": "🦆",
-        "labelColor": "#ffffff",
-        "labelStroke": "#1d4a7a",
-        "cast": [
-          {
-            "o": 7,
-            "skin": 3,
-            "talk": true
           }
         ]
       },
@@ -87,7 +58,7 @@ const REELS = [
           "#e3f4ff"
         ],
         "ground": "#9aa3ad",
-        "emoji": "🚌",
+        "emoji": "🍌",
         "labelColor": "#ffffff",
         "labelStroke": "#1d3b6b",
         "cast": [
@@ -95,14 +66,22 @@ const REELS = [
             "o": 7,
             "skin": 3,
             "talk": true
+          },
+          {
+            "o": 8,
+            "skin": 5,
+            "slot": 1,
+            "talk": false
           }
         ]
       },
       {
-        "label": "THE BAKERY",
-        "kind": "bakery",
-        "emoji": "🎂",
-        "labelColor": "#8a4b1f",
+        "label": "MOUNTAIN",
+        "kind": "nature",
+        "nature": "mountain",
+        "emoji": "⛰️",
+        "labelColor": "#ffffff",
+        "labelStroke": "#1d3b6b",
         "cast": [
           {
             "o": 7,
@@ -110,22 +89,85 @@ const REELS = [
             "talk": true
           },
           {
-            "o": 5,
-            "skin": 0,
+            "o": 8,
+            "skin": 5,
             "slot": 1,
             "talk": false
           }
         ]
       },
       {
-        "label": "THE STADIUM",
-        "kind": "court",
-        "emoji": "🏆",
+        "label": "MIDNIGHT",
+        "kind": "nature",
+        "nature": "night",
+        "emoji": "🌕",
+        "labelColor": "#ffffff",
+        "labelStroke": "#0a1030",
+        "cast": [
+          {
+            "o": 7,
+            "skin": 3,
+            "talk": true
+          },
+          {
+            "o": 8,
+            "skin": 5,
+            "slot": 1,
+            "talk": false
+          }
+        ]
+      },
+      {
+        "label": "THE FOG",
+        "kind": "nature",
+        "nature": "mist",
+        "emoji": "🌫️",
+        "labelColor": "#ffffff",
+        "labelStroke": "#3a4a5a",
+        "cast": [
+          {
+            "o": 7,
+            "skin": 3,
+            "talk": true
+          },
+          {
+            "o": 8,
+            "skin": 5,
+            "slot": 1,
+            "talk": false
+          }
+        ]
+      },
+      {
+        "label": "THE MAP",
+        "kind": "room",
         "sky": [
-          "#ffb26b",
-          "#ffe1b0"
+          "#ffe29a",
+          "#fff3d0"
         ],
-        "main": 7
+        "ground": "#d9b98a",
+        "emoji": "🗺️",
+        "labelColor": "#8a4b1f",
+        "labelStroke": "#ffffff",
+        "cast": [
+          {
+            "o": 7,
+            "skin": 3,
+            "talk": true
+          },
+          {
+            "o": 8,
+            "skin": 5,
+            "slot": 1,
+            "talk": false
+          },
+          {
+            "o": 4,
+            "skin": 0,
+            "slot": 2,
+            "talk": false
+          }
+        ]
       }
     ]
   }
