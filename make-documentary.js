@@ -9,10 +9,8 @@
  *
  * Env vars:
  *   PEXELS_API_KEY   free key from https://www.pexels.com/api/
- *   OPENAI_API_KEY   for TTS (default provider)
- *   TTS_PROVIDER     "openai" (default), "elevenlabs" (most natural), or "edge" (free; `pip install edge-tts`)
- *   ELEVENLABS_API_KEY  needed for elevenlabs
- *   TTS_VOICE        openai: onyx | ash | nova | ... ; elevenlabs: a voice ID; edge: en-US-AndrewNeural, etc.
+ *   ELEVENLABS_API_KEY  your ElevenLabs key (voiceover)
+ *   ELEVENLABS_VOICE_ID optional: any ElevenLabs voice ID (default: "George", a warm documentary voice)
  *
  * Usage:
  *   node make-documentary.js                 # uses the sample story below
@@ -29,10 +27,9 @@ const { spawnSync } = require('child_process');
 
 // ---------- config ----------
 const W = 1080, H = 1920, FPS = 30;
-const TTS_PROVIDER = process.env.TTS_PROVIDER || 'openai';
-const TTS_VOICE = process.env.TTS_VOICE || (TTS_PROVIDER === 'edge' ? 'en-US-GuyNeural' : 'onyx');
+const ELEVEN_KEY = process.env.ELEVENLABS_API_KEY;
+const VOICE_ID = process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb'; // "George"
 const PEXELS_KEY = process.env.PEXELS_API_KEY;
-const OPENAI_KEY = process.env.OPENAI_API_KEY;
 const WORK = path.join(process.cwd(), 'work');
 const TAIL = 0.35; // seconds of breathing room after each line
 
@@ -72,43 +69,18 @@ function autoQuery(text) {
 
 // ---------- text to speech ----------
 async function tts(text, outFile) {
-  if (TTS_PROVIDER === 'edge') {
-    run('edge-tts', ['--voice', TTS_VOICE, '--text', text, '--write-media', outFile]);
-    return;
-  }
-  if (TTS_PROVIDER === 'elevenlabs') {
-    // Most natural-sounding option. TTS_VOICE = an ElevenLabs voice ID.
-    const key = process.env.ELEVENLABS_API_KEY;
-    if (!key) throw new Error('Set ELEVENLABS_API_KEY.');
-    const voiceId = process.env.TTS_VOICE || 'JBFqnCBsd6RMkjVDRZzb'; // "George"; swap for any voice ID you like
-    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
-      method: 'POST',
-      headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text,
-        model_id: 'eleven_multilingual_v2',
-        voice_settings: { stability: 0.4, similarity_boost: 0.8, style: 0.45, use_speaker_boost: true },
-      }),
-    });
-    if (!r.ok) throw new Error(`ElevenLabs error ${r.status}: ${await r.text()}`);
-    fs.writeFileSync(outFile, Buffer.from(await r.arrayBuffer()));
-    return;
-  }
-  if (!OPENAI_KEY) throw new Error('Set OPENAI_API_KEY (or use TTS_PROVIDER=elevenlabs / edge).');
-  const res = await fetch('https://api.openai.com/v1/audio/speech', {
+  if (!ELEVEN_KEY) throw new Error('Set ELEVENLABS_API_KEY first (export ELEVENLABS_API_KEY="...").');
+  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}?output_format=mp3_44100_128`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${OPENAI_KEY}`, 'Content-Type': 'application/json' },
+    headers: { 'xi-api-key': ELEVEN_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: 'gpt-4o-mini-tts',
-      voice: TTS_VOICE,
-      input: text,
-      instructions:
-        'Speak like a gripping human storyteller on a Netflix documentary, not a robot. Warm, intimate, natural. ' +
-        'Vary your pitch and pace, slow down on key words, add short natural pauses, build curiosity and a little wonder.',
-      response_format: 'mp3',
+      text,
+      model_id: 'eleven_multilingual_v2',
+      // lower stability + some style = more expressive, human storytelling instead of flat reading
+      voice_settings: { stability: 0.4, similarity_boost: 0.8, style: 0.45, use_speaker_boost: true },
     }),
   });
-  if (!res.ok) throw new Error(`TTS error ${res.status}: ${await res.text()}`);
+  if (!res.ok) throw new Error(`ElevenLabs error ${res.status}: ${await res.text()}`);
   fs.writeFileSync(outFile, Buffer.from(await res.arrayBuffer()));
 }
 
