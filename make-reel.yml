@@ -1,0 +1,360 @@
+name: Make reel
+
+# ONE-FILE VERSION: this single file is the whole project.
+# Upload it as  .github/workflows/make-reel.yml  , add your videos to a
+# folder called  footage/  (or use the footage_url box), then
+# Actions -> Make reel -> Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: "Your story text (it gets read aloud and shown as captions)"
+        required: true
+        default: "Me and grandma decided to climb the biggest hill in town. Everyone told us to take the escalator, but we stood our ground. Step by step, minute by minute, we kept going. At the top the whole stadium was cheering, and grandma got the trophy."
+      voice:
+        description: "Voice (en-US-AndrewNeural, en-US-GuyNeural, en-US-AriaNeural, en-GB-RyanNeural ...)"
+        default: "en-US-AndrewNeural"
+      rate:
+        description: "Speech speed (+0% normal, +15% faster)"
+        default: "+8%"
+      footage_url:
+        description: "OPTIONAL: direct link to a .zip or .mp4 of footage (instead of / in addition to the footage/ folder)"
+        default: ""
+      audio:
+        description: "OPTIONAL: path of your own voiceover in the repo (e.g. voice.mp3) - replaces text-to-speech"
+        default: ""
+      music:
+        description: "OPTIONAL: path of background music in the repo (e.g. music.mp3)"
+        default: ""
+      shuffle:
+        description: "Shuffle footage pieces"
+        type: boolean
+        default: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fontconfig
+          pip install "edge-tts>=7.0.0" "faster-whisper>=1.0.0"
+          mkdir -p fonts footage out
+          curl -fsSL -o fonts/LilitaOne-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/lilitaone/LilitaOne-Regular.ttf
+
+      - name: Download extra footage (optional)
+        if: ${{ inputs.footage_url != '' }}
+        env:
+          URL: ${{ inputs.footage_url }}
+        run: |
+          cd footage
+          curl -fL --retry 3 -o download "$URL"
+          if file download | grep -qi zip; then unzip -oq download && rm download; else mv download extra.mp4; fi
+
+      - name: Write the reel script
+        run: |
+          cat > make_reel.py <<'PY'
+          #!/usr/bin/env python3
+          """
+          make_reel.py - build a vertical (9:16) story reel with a voiceover and
+          word-by-word captions (one big yellow word at a time, black outline).
+
+              python make_reel.py --story stories/example.txt --footage footage --out out/reel.mp4
+
+          Voiceover:
+            * default      -> text-to-speech with edge-tts (free, gives exact word timings)
+            * --audio FILE -> use your own voiceover; words are timed with faster-whisper
+
+          Footage: every video in --footage is cut into short chunks and played in order
+          (looping if the voiceover is longer than your footage), cropped to 1080x1920.
+          """
+          import argparse
+          import asyncio
+          import json
+          import random
+          import re
+          import shutil
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+
+          W, H = 1080, 1920
+          FPS = 30
+          VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
+          HERE = Path(__file__).resolve().parent
+
+
+          def run(cmd, **kw):
+              cmd = [str(c) for c in cmd]
+              r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+              if r.returncode != 0:
+                  sys.exit(f"command failed: {' '.join(cmd)}\n{r.stderr[-2000:]}")
+              return r.stdout
+
+
+          def duration(path):
+              out = run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                         "-of", "default=nw=1:nk=1", path])
+              return float(out.strip())
+
+
+          # --------------------------------------------------------------------------
+          # 1. voiceover + word timings  ->  list of (word, start_sec, end_sec)
+          # --------------------------------------------------------------------------
+          def tts_edge(text, voice, rate, out_mp3):
+              import edge_tts
+
+              async def go():
+                  # edge-tts >= 7 only sends word timings if asked for them explicitly
+                  comm = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+                  words = []
+                  with open(out_mp3, "wb") as f:
+                      async for chunk in comm.stream():
+                          if chunk["type"] == "audio":
+                              f.write(chunk["data"])
+                          elif chunk["type"] == "WordBoundary":
+                              start = chunk["offset"] / 1e7          # 100ns ticks -> s
+                              words.append((chunk["text"], start, start + chunk["duration"] / 1e7))
+                  return words
+
+              words = asyncio.run(go())
+              if not words:
+                  sys.exit("edge-tts returned no word timings (try a different --voice, "
+                           "or supply your own voiceover with --audio)")
+              return words
+
+
+          def whisper_words(audio, model_size):
+              from faster_whisper import WhisperModel
+              model = WhisperModel(model_size, device="cpu", compute_type="int8")
+              segs, _ = model.transcribe(str(audio), word_timestamps=True, vad_filter=True)
+              words = [(w.word.strip(), w.start, w.end) for s in segs for w in s.words if w.word.strip()]
+              if not words:
+                  sys.exit("no speech found in the audio file")
+              return words
+
+
+          # --------------------------------------------------------------------------
+          # 2. captions -> ASS subtitle file (one word at a time, with a little "pop")
+          # --------------------------------------------------------------------------
+          def ass_time(t):
+              t = max(t, 0)
+              cs = int(round(t * 100))
+              return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
+
+
+          def clean_word(w, upper):
+              w = re.sub(r"[^\w'’%$&+-]", "", w, flags=re.UNICODE)   # drop punctuation
+              return w.upper() if upper else w.lower()
+
+
+          def build_ass(words, path, font_name, bold, size, y_pct, color, upper, total):
+              # ASS colours are &HAABBGGRR
+              rr, gg, bb = color[0:2], color[2:4], color[4:6]
+              primary = f"&H00{bb}{gg}{rr}"
+              y = int(H * y_pct)
+              head = f"""[Script Info]
+          ScriptType: v4.00+
+          PlayResX: {W}
+          PlayResY: {H}
+          WrapStyle: 2
+          ScaledBorderAndShadow: yes
+
+          [V4+ Styles]
+          Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+          Style: Word,{font_name},{size},{primary},&H000000FF,&H00000000,&H80000000,{-1 if bold else 0},0,0,0,100,100,0,0,1,{round(size * 0.1)},{round(size * 0.04)},5,40,40,40,1
+
+          [Events]
+          Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+          """
+              lines = []
+              cleaned = [(clean_word(w, upper), s, e) for w, s, e in words]
+              cleaned = [c for c in cleaned if c[0]]
+              for i, (w, s, e) in enumerate(cleaned):
+                  nxt = cleaned[i + 1][1] if i + 1 < len(cleaned) else total
+                  end = min(max(e + 0.25, s + 0.15), nxt) if nxt - e < 0.6 else e + 0.25
+                  end = max(end, s + 0.12)
+                  pop = (r"{\an5\pos(%d,%d)\fscx72\fscy72\t(0,80,\fscx110\fscy110)"
+                         r"\t(80,150,\fscx100\fscy100)}" % (W // 2, y))
+                  lines.append(f"Dialogue: 0,{ass_time(s)},{ass_time(end)},Word,,0,0,0,,{pop}{w}")
+              Path(path).write_text(head + "\n".join(lines) + "\n", encoding="utf-8")
+
+
+          # --------------------------------------------------------------------------
+          # 3. footage -> one 1080x1920 video exactly as long as the voiceover
+          # --------------------------------------------------------------------------
+          def plan_chunks(files, chunk, need, shuffle, seed):
+              """Cut every file into <=chunk second pieces, return pieces covering `need` seconds."""
+              pieces = []
+              for f in files:
+                  d = duration(f)
+                  t = 0.0
+                  while t < d - 0.5:
+                      pieces.append((f, t, min(chunk, d - t)))
+                      t += chunk
+              if not pieces:
+                  sys.exit("no usable footage found")
+              if shuffle:
+                  random.Random(seed).shuffle(pieces)
+              plan, total, i = [], 0.0, 0
+              while total < need:
+                  f, s, d = pieces[i % len(pieces)]
+                  d = min(d, need - total)
+                  if d < 0.3 and plan:          # avoid a tiny last piece
+                      plan[-1] = (plan[-1][0], plan[-1][1], plan[-1][2] + d)
+                      break
+                  plan.append((f, s, d))
+                  total += d
+                  i += 1
+              return plan
+
+
+          def build_footage(plan, tmp, out):
+              segs = []
+              vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+                    f"fps={FPS},setsar=1,format=yuv420p")
+              for i, (f, s, d) in enumerate(plan):
+                  seg = tmp / f"seg_{i:04d}.mp4"
+                  run(["ffmpeg", "-y", "-v", "error", "-ss", f"{s:.3f}", "-t", f"{d:.3f}", "-i", f,
+                       "-an", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", seg])
+                  segs.append(seg)
+              lst = tmp / "list.txt"
+              lst.write_text("".join(f"file '{p}'\n" for p in segs))
+              run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst,
+                   "-c", "copy", out])
+
+
+          # --------------------------------------------------------------------------
+          def main():
+              ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+              ap.add_argument("--story", help="text file with the story to narrate")
+              ap.add_argument("--audio", help="your own voiceover (mp3/wav/m4a) instead of TTS")
+              ap.add_argument("--footage", default="footage", help="folder with your video clips")
+              ap.add_argument("--out", default="out/reel.mp4")
+              ap.add_argument("--voice", default="en-US-AndrewNeural", help="edge-tts voice (edge-tts --list-voices)")
+              ap.add_argument("--rate", default="+8%", help="speech speed, e.g. +10%% or -5%%")
+              ap.add_argument("--music", help="optional background music file")
+              ap.add_argument("--music-volume", type=float, default=0.10)
+              ap.add_argument("--chunk", type=float, default=5.0, help="seconds per footage piece")
+              ap.add_argument("--shuffle", action="store_true", help="shuffle footage pieces")
+              ap.add_argument("--seed", type=int, default=1)
+              ap.add_argument("--whisper-model", default="base")
+              ap.add_argument("--font", default=str(HERE / "fonts" / "LilitaOne-Regular.ttf"))
+              ap.add_argument("--font-size", type=int, default=120)
+              ap.add_argument("--caption-y", type=float, default=0.78, help="caption height, 0=top 1=bottom")
+              ap.add_argument("--color", default="FFD60A", help="caption colour, hex RRGGBB")
+              ap.add_argument("--uppercase", action="store_true")
+              ap.add_argument("--words-json", help="skip TTS/whisper: JSON list of [word,start,end] "
+                                                   "(requires --audio)")
+              a = ap.parse_args()
+
+              out = Path(a.out)
+              out.parent.mkdir(parents=True, exist_ok=True)
+              for tool in ("ffmpeg", "ffprobe"):
+                  if not shutil.which(tool):
+                      sys.exit(f"{tool} not found - install ffmpeg")
+
+              files = sorted(p for p in Path(a.footage).rglob("*") if p.suffix.lower() in VIDEO_EXT)
+              if not files:
+                  sys.exit(f"put at least one video in '{a.footage}/'")
+
+              with tempfile.TemporaryDirectory() as td:
+                  tmp = Path(td)
+
+                  # --- voiceover + timings
+                  if a.audio:
+                      voice = Path(a.audio)
+                      if a.words_json:
+                          words = [tuple(x) for x in json.loads(Path(a.words_json).read_text())]
+                      else:
+                          print("» transcribing your voiceover for word timings…")
+                          words = whisper_words(voice, a.whisper_model)
+                  else:
+                      if not a.story:
+                          sys.exit("give --story (text to narrate) or --audio (your own voiceover)")
+                      text = " ".join(Path(a.story).read_text(encoding="utf-8").split())
+                      voice = tmp / "voice.mp3"
+                      print(f"» generating voiceover ({a.voice})…")
+                      words = tts_edge(text, a.voice, a.rate, voice)
+                  voice_len = duration(voice)
+                  total = voice_len + 0.5
+                  print(f"» voiceover {voice_len:.1f}s, {len(words)} words")
+
+                  # --- captions
+                  font = Path(a.font)
+                  if font.exists():
+                      fonts_dir = tmp / "fonts"
+                      fonts_dir.mkdir()
+                      shutil.copy(font, fonts_dir / font.name)
+                      font_name = "Lilita One"
+                      if font.name != "LilitaOne-Regular.ttf" and shutil.which("fc-scan"):
+                          font_name = run(["fc-scan", "--format", "%{family[0]}", font]).strip() or font_name
+                      bold = False
+                  else:
+                      print(f"! font {font} not found, falling back to DejaVu Sans Bold")
+                      fonts_dir, font_name, bold = None, "DejaVu Sans", True
+                  ass = tmp / "captions.ass"
+                  build_ass(words, ass, font_name, bold, a.font_size, a.caption_y,
+                            a.color.lstrip("#"), a.uppercase, total)
+
+                  # --- footage
+                  print(f"» cutting footage ({len(files)} file(s))…")
+                  plan = plan_chunks(files, a.chunk, total, a.shuffle, a.seed)
+                  raw = tmp / "footage.mp4"
+                  build_footage(plan, tmp, raw)
+
+                  # --- final render: footage + captions + audio (+ music)
+                  print("» rendering…")
+                  sub = f"ass={ass}" + (f":fontsdir={fonts_dir}" if fonts_dir else "")
+                  cmd = ["ffmpeg", "-y", "-v", "error", "-i", raw, "-i", voice]
+                  if a.music:
+                      cmd += ["-stream_loop", "-1", "-i", a.music]
+                      fc = (f"[0:v]{sub}[v];"
+                            f"[1:a]apad,volume=1.0[vo];[2:a]volume={a.music_volume}[bg];"
+                            f"[vo][bg]amix=inputs=2:duration=first:normalize=0,"
+                            f"afade=t=out:st={total - 1.0:.2f}:d=1.0[a]")
+                  else:
+                      fc = (f"[0:v]{sub}[v];[1:a]apad,afade=t=out:st={total - 0.3:.2f}:d=0.3[a]")
+                  cmd += ["-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", f"{total:.2f}",
+                          "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
+                          "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
+                  run(cmd)
+
+              print(f"✔ done: {out}  ({duration(out):.1f}s)")
+
+
+          if __name__ == "__main__":
+              main()
+          PY
+
+      - name: Render reel
+        env:
+          STORY: ${{ inputs.story }}
+          AUDIO: ${{ inputs.audio }}
+          VOICE: ${{ inputs.voice }}
+          RATE: ${{ inputs.rate }}
+          MUSIC: ${{ inputs.music }}
+          SHUFFLE: ${{ inputs.shuffle }}
+        run: |
+          printf '%s' "$STORY" > story.txt
+          args=(--footage footage --out out/reel.mp4 --voice "$VOICE" --rate "$RATE")
+          if [ -n "$AUDIO" ]; then args+=(--audio "$AUDIO"); else args+=(--story story.txt); fi
+          if [ -n "$MUSIC" ]; then args+=(--music "$MUSIC"); fi
+          if [ "$SHUFFLE" = "true" ]; then args+=(--shuffle); fi
+          python make_reel.py "${args[@]}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reel
+          path: out/reel.mp4
+          retention-days: 14
